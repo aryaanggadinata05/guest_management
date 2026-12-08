@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class Table extends Model
 {
     protected $fillable = [
+        'uuid',
         'event_id',
         'name',
         'capacity',
@@ -21,6 +23,22 @@ class Table extends Model
         'pos_y' => 'float',
         'capacity' => 'integer',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function (Table $model): void {
+            if (empty($model->uuid)) {
+                $model->uuid = Str::uuid()->toString();
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     public function event()
     {

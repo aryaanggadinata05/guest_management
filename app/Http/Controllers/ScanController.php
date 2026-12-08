@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\Guest;
@@ -98,6 +99,7 @@ class ScanController extends Controller
                     'id' => $att->id,
                     'guest_name' => $guest?->name ?? 'Tamu',
                     'tenant_name' => $guest?->tenant?->name ?? 'Tanpa Pengundang',
+                    'job_type' => $guest?->job_type,
                     'table_name' => $guest?->table?->name ?? 'Tanpa Meja',
                     'adult_count' => (int) $att->adult_count,
                     'child_count' => (int) $att->child_count,
@@ -317,10 +319,10 @@ class ScanController extends Controller
             // 1. Update profil & alokasi meja tamu
             $guest->update([
                 'name' => $validated['name'],
-                'phone' => $validated['phone'],
+                'phone' => $validated['phone'] ?? null,
                 'gender' => $validated['gender'] ?? null,
                 'job_type' => $validated['job_type'] ?? null,
-                'table_id' => $validated['table_id'] ?: null,
+                'table_id' => ! empty($validated['table_id']) ? $validated['table_id'] : null,
                 'is_attended' => true,
             ]);
 
@@ -335,9 +337,62 @@ class ScanController extends Controller
                 ]
             );
 
+            ActivityLog::record(
+                'check_in',
+                "Check-in tamu {$guest->name} ({$adults} Dewasa, {$children} Anak)",
+                $guest,
+                [
+                    'event_id' => $guest->event_id,
+                    'table_id' => $guest->table_id,
+                    'adult_count' => $adults,
+                    'child_count' => $children,
+                ]
+            );
+
             return response()->json([
                 'success' => true,
                 'message' => "Kehadiran {$guest->name} berhasil dikonfirmasi ({$adults} Dewasa, {$children} Anak)!",
+            ]);
+        });
+    }
+
+    // Batalkan status check-in tamu (Undo Check-In)
+    public function undoCheckIn(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'guest_id' => ['required', 'integer', 'exists:guests,id'],
+        ]);
+
+        /** @var User $user */
+        $user = auth()->user();
+
+        return DB::transaction(function () use ($validated, $user) {
+            $guest = Guest::lockForUpdate()->findOrFail($validated['guest_id']);
+
+            if (! $this->userCanAccessEvent($user, (int) $guest->event_id)) {
+                return $this->unauthorizedEventResponse();
+            }
+
+            if (! $guest->is_attended) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Tamu {$guest->name} belum berstatus check-in.",
+                ], 422);
+            }
+
+            Attendance::where('guest_id', $guest->id)->delete();
+            $guest->update(['is_attended' => false]);
+
+            ActivityLog::record(
+                'undo_check_in',
+                "Membatalkan check-in tamu {$guest->name}",
+                $guest,
+                ['event_id' => $guest->event_id]
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => "Status check-in {$guest->name} berhasil dibatalkan.",
             ]);
         });
     }
@@ -366,7 +421,11 @@ class ScanController extends Controller
             ->where(function ($q) use ($keyword) {
                 $cleanPhone = preg_replace('/[^0-9]/', '', $keyword);
                 $q->where('name', 'like', "%{$keyword}%")
-                    ->orWhere('qr_code', $keyword);
+                    ->orWhere('qr_code', $keyword)
+                    ->orWhere('job_type', 'like', "%{$keyword}%")
+                    ->orWhereHas('tenant', function ($tq) use ($keyword) {
+                        $tq->where('name', 'like', "%{$keyword}%");
+                    });
 
                 if (! empty($cleanPhone)) {
                     $q->orWhere('phone', 'like', "%{$cleanPhone}%");
@@ -550,6 +609,19 @@ class ScanController extends Controller
             ]);
 
             $guest->load(['tenant', 'table']);
+
+            ActivityLog::record(
+                'walk_in',
+                "Registrasi Walk-In tamu {$guest->name} ({$adults} Dewasa, {$children} Anak)",
+                $guest,
+                [
+                    'event_id' => $eventId,
+                    'tenant_id' => $tenantId,
+                    'table_id' => $tableId,
+                    'adult_count' => $adults,
+                    'child_count' => $children,
+                ]
+            );
 
             return response()->json([
                 'success' => true,

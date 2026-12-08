@@ -25,22 +25,28 @@ class GuestImporter extends Importer
             ImportColumn::make('name')
                 ->requiredMapping()
                 ->rules(['required', 'max:255'])
-                ->label('Nama Tamu'),
+                ->label('Nama Tamu')
+                ->example('Budi Santoso'),
             ImportColumn::make('phone')
-                ->rules(['max:255'])
-                ->label('Nomor HP'),
+                ->rules(['nullable', 'max:255'])
+                ->label('Nomor HP')
+                ->example('081234567890'),
             ImportColumn::make('gender')
-                ->rules(['max:255'])
-                ->label('Jenis Kelamin (L/P)'),
+                ->rules(['nullable', 'max:255'])
+                ->label('Jenis Kelamin (L/P)')
+                ->example('L')
+                ->castStateUsing(fn (?string $state): ?string => self::normalizeGender($state)),
             ImportColumn::make('job_type')
-                ->rules(['max:255'])
-                ->label('Pekerjaan'),
+                ->rules(['nullable', 'max:255'])
+                ->label('Pekerjaan')
+                ->example('Karyawan'),
 
             // Mencegah Filament mengisi NULL jika di Excel kosong
             ImportColumn::make('adult_pax')
                 ->numeric()
                 ->rules(['nullable', 'integer'])
                 ->label('Dewasa (Pax)')
+                ->example('2')
                 ->fillRecordUsing(function (Guest $record, $state, array $options): void {
                     $record->adult_pax = (isset($state) && $state !== '')
                         ? (int) $state
@@ -51,6 +57,7 @@ class GuestImporter extends Importer
                 ->numeric()
                 ->rules(['nullable', 'integer'])
                 ->label('Anak (Pax)')
+                ->example('0')
                 ->fillRecordUsing(function (Guest $record, $state, array $options): void {
                     $record->child_pax = (isset($state) && $state !== '')
                         ? (int) $state
@@ -92,20 +99,42 @@ class GuestImporter extends Importer
         ];
     }
 
+    public static function normalizeGender(?string $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        $normalized = strtolower(trim($value));
+
+        if (in_array($normalized, ['l', 'laki-laki', 'laki', 'pria', 'male', 'm'], true)) {
+            return 'L';
+        }
+
+        if (in_array($normalized, ['p', 'perempuan', 'wanita', 'female', 'f'], true)) {
+            return 'P';
+        }
+
+        return null;
+    }
+
     public function resolveRecord(): ?Guest
     {
         $eventId = $this->options['event_id'];
-        $tenantId = auth()->user()->role === 'admin'
+        $user = $this->import->user ?? auth()->user();
+        $tenantId = ($user && $user->role === 'admin')
             ? ($this->options['tenant_id'] ?? null)
-            : auth()->user()->tenant?->id;
+            : $user?->tenant?->id;
 
         $defaultAdult = (int) ($this->options['default_adult_pax'] ?? 2);
         $defaultChild = (int) ($this->options['default_child_pax'] ?? 2);
 
-        $name = trim($this->data['name']);
+        $name = trim((string) $this->data['name']);
 
         // Bersihkan nomor handphone (buang spasi, strip, dll) jika ada
-        $rawPhone = $this->data['phone'] ?? null;
+        $rawPhone = isset($this->data['phone']) && trim((string) $this->data['phone']) !== ''
+            ? trim((string) $this->data['phone'])
+            : null;
         $cleanPhone = $rawPhone ? preg_replace('/[^0-9]/', '', $rawPhone) : null;
 
         // Tentukan Kunci Pencarian Unik
@@ -114,7 +143,7 @@ class GuestImporter extends Importer
             $criteria = [
                 'event_id' => $eventId,
                 'tenant_id' => $tenantId,
-                'phone' => $this->data['phone'], // Simpan sesuai input asli, atau gunakan $cleanPhone
+                'phone' => $rawPhone,
             ];
         } else {
             // Kunci 2: Fallback jika No HP kosong (Berdasarkan Event, Tenant, dan Nama)
@@ -155,9 +184,11 @@ class GuestImporter extends Importer
 
         // Update / Set atribut lainnya
         $guest->name = $name;
-        $guest->phone = $this->data['phone'] ?? null;
-        $guest->gender = $this->data['gender'] ?? null;
-        $guest->job_type = $this->data['job_type'] ?? null;
+        $guest->phone = $rawPhone;
+        $guest->gender = self::normalizeGender($this->data['gender'] ?? null);
+        $guest->job_type = isset($this->data['job_type']) && trim((string) $this->data['job_type']) !== ''
+            ? trim((string) $this->data['job_type'])
+            : null;
         $guest->adult_pax = (isset($this->data['adult_pax']) && $this->data['adult_pax'] !== '')
             ? (int) $this->data['adult_pax']
             : $defaultAdult;

@@ -7,8 +7,11 @@ use App\Filament\Resources\GuestResource\Pages;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Setting;
+use App\Services\MultiSheetExcelService;
 use App\Services\WhatsAppService;
 use Filament\Forms;
+use Filament\Forms\Components\Actions\Action as FormAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -26,6 +29,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use pxlrbt\FilamentExcel\Actions\Tables\ExportBulkAction;
 use pxlrbt\FilamentExcel\Columns\Column;
@@ -35,6 +39,8 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 class GuestResource extends Resource
 {
     protected static ?string $model = Guest::class;
+
+    protected static ?string $recordRouteKeyName = 'qr_code';
 
     protected static ?string $navigationIcon = 'heroicon-o-users';
 
@@ -146,12 +152,103 @@ class GuestResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->paginated([10, 25, 50])
+            ->defaultPaginationPageOption(10)
             ->headerActions([
                 ImportAction::make()
                     ->importer(GuestImporter::class)
                     ->label('Import Tamu')
                     ->color('primary')
                     ->icon('heroicon-o-arrow-down-tray'),
+                Action::make('import_multi_sheet')
+                    ->label('Import Multi-Sheet (.xlsx)')
+                    ->icon('heroicon-o-table-cells')
+                    ->color('warning')
+                    ->visible(fn () => auth()->user()?->role === 'admin')
+                    ->modalHeading('Import Excel Multi-Sheet (Tenants, Tables, Guests)')
+                    ->modalDescription('Upload 1 file Excel (.xlsx) berisi sheet Tenants, Tables, dan Guests untuk mengisi seluruh data acara secara otomatis dan tervalidasi.')
+                    ->modalSubmitActionLabel('Proses Import')
+                    ->form([
+                        Select::make('event_id')
+                            ->label('Pilih Acara')
+                            ->options(fn () => Event::where('is_active', true)->pluck('name', 'id'))
+                            ->default(fn () => Event::where('is_active', true)->latest()->first()?->id)
+                            ->required()
+                            ->searchable(),
+                        FileUpload::make('file')
+                            ->label('File Excel (.xlsx / .xls)')
+                            ->disk('local')
+                            ->directory('temp-multi-sheet-imports')
+                            ->acceptedFileTypes([
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-excel',
+                            ])
+                            ->required()
+                            ->hintAction(
+                                FormAction::make('download_template')
+                                    ->label('Download Template Excel')
+                                    ->icon('heroicon-o-arrow-down-tray')
+                                    ->action(function (MultiSheetExcelService $service) {
+                                        $path = $service->generateTemplate();
+
+                                        return response()->download($path, 'template_import_multi_sheet.xlsx')->deleteFileAfterSend(true);
+                                    })
+                            ),
+                        Grid::make(2)->schema([
+                            TextInput::make('default_adult_pax')
+                                ->label('Default Dewasa (Per Undangan)')
+                                ->numeric()
+                                ->default(2)
+                                ->minValue(0)
+                                ->required(),
+                            TextInput::make('default_child_pax')
+                                ->label('Default Anak (Per Undangan)')
+                                ->numeric()
+                                ->default(0)
+                                ->minValue(0)
+                                ->required(),
+                        ]),
+                    ])
+                    ->action(function (array $data, Action $action, MultiSheetExcelService $service): void {
+                        $relativePath = $data['file'];
+                        $fullPath = Storage::disk('local')->path($relativePath);
+
+                        try {
+                            $result = $service->import(
+                                filePath: $fullPath,
+                                eventId: (int) $data['event_id'],
+                                adminUserId: (int) auth()->id(),
+                                defaultAdultPax: (int) ($data['default_adult_pax'] ?? 2),
+                                defaultChildPax: (int) ($data['default_child_pax'] ?? 0),
+                            );
+                        } finally {
+                            Storage::disk('local')->delete($relativePath);
+                        }
+
+                        if (! $result['success']) {
+                            $previewErrors = array_slice($result['errors'], 0, 8);
+                            $remaining = count($result['errors']) - count($previewErrors);
+                            $body = implode("\n", array_map(fn (string $err): string => '• '.$err, $previewErrors));
+                            if ($remaining > 0) {
+                                $body .= "\n• ...dan {$remaining} kesalahan lainnya.";
+                            }
+
+                            Notification::make()
+                                ->danger()
+                                ->title('Import Multi-Sheet Dibatalkan (Semua Data Di-rollback)')
+                                ->body($body)
+                                ->persistent()
+                                ->send();
+
+                            $action->halt();
+                        }
+
+                        Notification::make()
+                            ->success()
+                            ->title('Import Multi-Sheet Berhasil')
+                            ->body("Tenants: {$result['tenants_count']}, Tables: {$result['tables_count']}, Guests: {$result['guests_count']} berhasil diproses.")
+                            ->send();
+                    }),
             ])
             ->columns([
                 TextColumn::make('name')->searchable()->label('Nama Tamu'),
@@ -290,15 +387,47 @@ class GuestResource extends Resource
                     ->searchable()
                     ->preload()
                     ->visible(fn () => auth()->user()->role === 'admin'),
+
+                Tables\Filters\TernaryFilter::make('wa_status')
+                    ->label('Status Undangan WA')
+                    ->placeholder('Semua')
+                    ->trueLabel('Sudah Terkirim')
+                    ->falseLabel('Belum Terkirim')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query
+                            ->whereNotNull('wa_sent_at')
+                            ->whereYear('wa_sent_at', '>', 2000),
+                        false: fn (Builder $query): Builder => $query->where(function (Builder $sub): void {
+                            $sub->whereNull('wa_sent_at')
+                                ->orWhereYear('wa_sent_at', '<=', 2000);
+                        }),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
+
+                Tables\Filters\TernaryFilter::make('table_allocation')
+                    ->label('Alokasi Meja')
+                    ->placeholder('Semua')
+                    ->trueLabel('Sudah Dapat Meja')
+                    ->falseLabel('Belum Dapat Meja')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('table_id'),
+                        false: fn (Builder $query): Builder => $query->whereNull('table_id'),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->iconButton()
+                    ->color('warning')
+                    ->tooltip('Edit Tamu'),
 
                 // TAMBAHAN: Tombol Preview QR Code di Layar (Modal)
                 Action::make('preview_qr')
                     ->label('Preview QR')
-                    ->icon('heroicon-o-eye')
+                    ->icon('heroicon-o-qr-code')
+                    ->iconButton()
                     ->color('info')
+                    ->tooltip('Preview QR')
                     ->modalHeading(fn (Guest $record) => 'QR Code: '.$record->name)
                     ->modalSubmitAction(false) // Hilangkan tombol "Submit" di modal
                     ->modalCancelActionLabel('Tutup') // Ganti tombol "Cancel" menjadi "Tutup"
@@ -321,7 +450,9 @@ class GuestResource extends Resource
                 Action::make('download_qr')
                     ->label('Download QR')
                     ->icon('heroicon-o-arrow-down-tray')
+                    ->iconButton()
                     ->color('success')
+                    ->tooltip('Download QR')
                     ->action(function (Guest $record) {
                         // Ubah format('svg') menjadi format('png')
                         $qrCodeImage = QrCode::format('png')
@@ -336,84 +467,91 @@ class GuestResource extends Resource
                     })
                     ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active),
 
-                Action::make('send_wa_me')
-                    ->label('Kirim WA')
-                    ->icon('heroicon-o-chat-bubble-oval-left-ellipsis')
-                    ->color('success')
-                    ->form([
-                        TextInput::make('phone')
-                            ->label('Nomor WhatsApp')
-                            ->default(fn (Guest $record) => $record->phone)
-                            ->tel()
-                            ->required()
-                            ->helperText('Nomor akan otomatis diformat ke format internasional (+62).'),
-                        Forms\Components\Textarea::make('message')
-                            ->label('Isi Pesan Undangan')
-                            ->rows(6)
-                            ->default(fn (Guest $record) => WhatsAppService::buildMessage($record))
-                            ->required(),
-                    ])
-                    ->modalHeading(fn (Guest $record) => 'Kirim Undangan WhatsApp: '.$record->name)
-                    ->modalSubmitActionLabel('Buka WhatsApp (wa.me)')
-                    ->action(function (Guest $record, array $data) {
-                        $phone = WhatsAppService::formatPhoneNumber($data['phone']);
-                        if (! $phone) {
+                Tables\Actions\ActionGroup::make([
+                    Action::make('send_wa_me')
+                        ->label('Kirim WA')
+                        ->icon('heroicon-o-chat-bubble-oval-left-ellipsis')
+                        ->color('success')
+                        ->form([
+                            TextInput::make('phone')
+                                ->label('Nomor WhatsApp')
+                                ->default(fn (Guest $record) => $record->phone)
+                                ->tel()
+                                ->required()
+                                ->helperText('Nomor akan otomatis diformat ke format internasional (+62).'),
+                            Forms\Components\Textarea::make('message')
+                                ->label('Isi Pesan Undangan')
+                                ->rows(6)
+                                ->default(fn (Guest $record) => WhatsAppService::buildMessage($record))
+                                ->required(),
+                        ])
+                        ->modalHeading(fn (Guest $record) => 'Kirim Undangan WhatsApp: '.$record->name)
+                        ->modalSubmitActionLabel('Buka WhatsApp (wa.me)')
+                        ->action(function (Guest $record, array $data) {
+                            $phone = WhatsAppService::formatPhoneNumber($data['phone']);
+                            if (! $phone) {
+                                Notification::make()
+                                    ->title('Nomor WhatsApp tidak valid')
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+
+                            if ($data['phone'] !== $record->phone) {
+                                $record->update(['phone' => $data['phone']]);
+                            }
+
+                            $record->update(['wa_sent_at' => now()]);
+
+                            $waUrl = 'https://wa.me/'.$phone.'?text='.rawurlencode($data['message']);
+
                             Notification::make()
-                                ->title('Nomor WhatsApp tidak valid')
-                                ->danger()
+                                ->title('Membuka WhatsApp')
+                                ->body("Undangan untuk {$record->name} siap dikirim.")
+                                ->success()
+                                ->actions([
+                                    \Filament\Notifications\Actions\Action::make('open_wa')
+                                        ->label('Buka WhatsApp')
+                                        ->url($waUrl, shouldOpenInNewTab: true),
+                                ])
                                 ->send();
 
-                            return;
-                        }
+                            return redirect()->away($waUrl);
+                        })
+                        ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active),
 
-                        if ($data['phone'] !== $record->phone) {
-                            $record->update(['phone' => $data['phone']]);
-                        }
+                    Action::make('send_wa_gateway')
+                        ->label('Kirim Gateway')
+                        ->icon('heroicon-o-signal')
+                        ->color('info')
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Guest $record) => "Kirim via Gateway ke {$record->name}")
+                        ->modalDescription(fn (Guest $record) => 'Pesan undangan dan link e-tiket akan otomatis dikirimkan via WhatsApp Gateway ke '.($record->phone ?: '(belum ada nomor)').'.')
+                        ->action(function (Guest $record) {
+                            $result = WhatsAppService::sendViaGateway($record);
 
-                        $record->update(['wa_sent_at' => now()]);
-
-                        $waUrl = 'https://wa.me/'.$phone.'?text='.rawurlencode($data['message']);
-
-                        Notification::make()
-                            ->title('Membuka WhatsApp')
-                            ->body("Undangan untuk {$record->name} siap dikirim.")
-                            ->success()
-                            ->actions([
-                                \Filament\Notifications\Actions\Action::make('open_wa')
-                                    ->label('Buka WhatsApp')
-                                    ->url($waUrl, shouldOpenInNewTab: true),
-                            ])
-                            ->send();
-
-                        return redirect()->away($waUrl);
-                    })
-                    ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active),
-
-                Action::make('send_wa_gateway')
-                    ->label('Kirim Gateway')
+                            if ($result['success']) {
+                                Notification::make()
+                                    ->title('Berhasil Terkirim')
+                                    ->body($result['message'])
+                                    ->success()
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->title('Pengiriman Gagal')
+                                    ->body($result['message'])
+                                    ->danger()
+                                    ->send();
+                            }
+                        })
+                        ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active && filled(Setting::get()->wa_gateway_api_key)),
+                ])
+                    ->label('Kirim')
                     ->icon('heroicon-o-paper-airplane')
                     ->color('info')
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (Guest $record) => "Kirim via Gateway ke {$record->name}")
-                    ->modalDescription(fn (Guest $record) => 'Pesan undangan dan link e-tiket akan otomatis dikirimkan via WhatsApp Gateway ke '.($record->phone ?: '(belum ada nomor)').'.')
-                    ->action(function (Guest $record) {
-                        $result = WhatsAppService::sendViaGateway($record);
-
-                        if ($result['success']) {
-                            Notification::make()
-                                ->title('Berhasil Terkirim')
-                                ->body($result['message'])
-                                ->success()
-                                ->send();
-                        } else {
-                            Notification::make()
-                                ->title('Pengiriman Gagal')
-                                ->body($result['message'])
-                                ->danger()
-                                ->send();
-                        }
-                    })
-                    ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active && filled(Setting::get()->wa_gateway_api_key)),
+                    ->tooltip('Kirim')
+                    ->dropdownPlacement('bottom-end'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

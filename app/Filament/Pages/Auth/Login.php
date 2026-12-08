@@ -36,7 +36,7 @@ class Login extends BaseAuth
     protected function getUsernameFormComponent(): Component
     {
         return TextInput::make('username')
-            ->label('Nama Pengguna (Username)')
+            ->label('Nama Pengguna')
             ->placeholder('Masukkan username Anda')
             ->required()
             ->autocomplete()

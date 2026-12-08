@@ -77,7 +77,7 @@ class SettingsAndBrandingTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Guest Management');
         $response->assertSee('Sistem Registrasi & Manajemen Tamu Acara');
-        $response->assertSee('Nama Pengguna (Username)');
+        $response->assertSee('Nama Pengguna');
         $response->assertSee('Kata Sandi');
         $response->assertSee('Masuk ke Sistem');
         $response->assertSee('--brand-primary: #2f76b5', false);

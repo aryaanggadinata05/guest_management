@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Middleware pembatasan akses panel berdasarkan peran pengguna (Admin, Tenant, Register).
@@ -14,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CheckRoleAccess
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next): mixed
     {
         // Pastikan user sudah login
         if (auth()->check()) {
@@ -47,6 +46,7 @@ class CheckRoleAccess
                     'tables*',
                     'pengaturan-tampilan*',
                     'denah-meja*',
+                    'activity-logs*',
                 ];
 
                 foreach ($forbiddenPaths as $path) {

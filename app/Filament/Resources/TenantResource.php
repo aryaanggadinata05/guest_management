@@ -37,7 +37,10 @@ class TenantResource extends Resource
     {
         return $form
             ->schema([
-                TextInput::make('name')->required()->label('Nama Tenant / Rekanan'),
+                TextInput::make('name')
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->label('Nama Tenant / Rekanan'),
                 TextInput::make('contact_person')->label('Nama Kontak Person'),
             ]);
     }

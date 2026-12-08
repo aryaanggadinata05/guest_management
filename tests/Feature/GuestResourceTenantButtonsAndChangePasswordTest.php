@@ -165,4 +165,29 @@ class GuestResourceTenantButtonsAndChangePasswordTest extends TestCase
         $petugas->refresh();
         $this->assertTrue(Hash::check('petugasbaru456', $petugas->password));
     }
+
+    public function test_guest_edit_url_uses_uuid_instead_of_sequential_id(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $event = Event::create([
+            'name' => 'Event Testing',
+            'location' => 'Medan',
+            'start_date' => now()->toDateString(),
+            'is_active' => true,
+        ]);
+        $tenant = Tenant::create(['name' => 'Tenant Alpha']);
+        $guest = Guest::create([
+            'event_id' => $event->id,
+            'tenant_id' => $tenant->id,
+            'name' => 'Eva Tanuar',
+        ]);
+
+        $editUrl = GuestResource::getUrl('edit', ['record' => $guest]);
+
+        $this->assertStringContainsString("/guests/{$guest->qr_code}/edit", $editUrl);
+        $this->assertStringNotContainsString("/guests/{$guest->id}/edit", $editUrl);
+
+        $this->actingAs($admin)->get($editUrl)->assertOk()->assertSee('Eva Tanuar');
+        $this->actingAs($admin)->get("/guests/{$guest->id}/edit")->assertRedirect('/');
+    }
 }

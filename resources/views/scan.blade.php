@@ -250,6 +250,12 @@
                     </span>
                 </div>
 
+                {{-- Indikator Koneksi Jaringan --}}
+                <div id="connection-status-badge" class="hidden sm:flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70" title="Status koneksi ke server">
+                    <span id="connection-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="connection-status-text">Online</span>
+                </div>
+
                 {{-- Ubah Password Button --}}
                 <button type="button" onclick="openChangePasswordModal()" class="text-xs font-bold px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="Ubah Kata Sandi Akun">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -438,7 +444,7 @@
                                 <input 
                                     type="text" 
                                     id="manual-input" 
-                                    placeholder="Scan barcode QR atau ketik nama / nomor HP..." 
+                                    placeholder="Scan barcode QR atau ketik nama / HP / pekerjaan / tenant..." 
                                     class="input-surface w-full pl-9 pr-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none transition shadow-sm"
                                     onkeydown="if(event.key === 'Enter') handleManualSearch()"
                                 >
@@ -626,7 +632,8 @@
                 <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-2xl leading-none">&times;</button>
             </div>
 
-            <div id="modal-alert" class="mb-4 p-3 rounded-xl text-xs font-semibold hidden"></div>
+            <div id="modal-alert" class="mb-3 p-3 rounded-xl text-xs font-semibold hidden"></div>
+            <div id="modal-job-banner" class="mb-4 p-3 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-800/70 hidden"></div>
 
             <form id="checkin-form" onsubmit="submitCheckIn(event)" class="space-y-4">
                 <input type="hidden" id="modal-guest-id">
@@ -681,14 +688,17 @@
                 </div>
 
                 {{-- Tombol Aksi --}}
-                <div class="flex gap-2 pt-2">
+                <div class="flex flex-wrap gap-2 pt-2">
                     <button type="submit" class="flex-1 py-3 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md flex items-center justify-center gap-1.5" style="background-color: var(--brand-primary);">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                         </svg>
                         <span>Konfirmasi & Check-In</span>
                     </button>
-                    <button type="button" onclick="closeModal()" class="w-1/3 py-3 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition">
+                    <button type="button" id="modal-undo-btn" onclick="undoCheckIn()" class="hidden px-3.5 py-3 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 dark:hover:bg-red-900/60 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800/70 font-bold text-xs sm:text-sm rounded-xl transition">
+                        Batalkan Check-In
+                    </button>
+                    <button type="button" onclick="closeModal()" class="w-1/4 py-3 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition">
                         Batal
                     </button>
                 </div>
@@ -826,8 +836,8 @@
                                 ${item.guest_name.charAt(0).toUpperCase()}
                             </div>
                             <div class="min-w-0">
-                                <p class="font-bold text-heading text-slate-800 dark:text-white truncate">${item.guest_name}</p>
-                                <p class="text-[11px] text-muted text-slate-400 truncate">Pengundang: ${item.tenant_name || 'Tanpa Pengundang'}</p>
+                                <p class="font-bold text-heading text-slate-800 dark:text-white truncate">${escapeHtml(item.guest_name)}</p>
+                                <p class="text-[11px] text-muted text-slate-400 truncate">Pengundang: ${escapeHtml(item.tenant_name || 'Tanpa Pengundang')}${item.job_type && String(item.job_type).trim() !== '' ? ' • ' + escapeHtml(item.job_type) : ''}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -928,6 +938,15 @@
             });
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         // 8. Buka Modal Konfirmasi Tamu
         function openModal(guest, attendance, tables) {
             document.getElementById('modal-guest-id').value = guest.id;
@@ -937,18 +956,30 @@
             document.getElementById('modal-job-type').value = guest.job_type || '';
             document.getElementById('modal-tenant-name').innerText = `Tenant Pengundang: ${guest.tenant ? guest.tenant.name : 'Tanpa Pengundang'}`;
 
+            const jobBanner = document.getElementById('modal-job-banner');
+            if (guest.job_type && String(guest.job_type).trim() !== '') {
+                jobBanner.innerHTML = `💼 Pekerjaan / Instansi: <span class="font-bold">${escapeHtml(guest.job_type)}</span>`;
+                jobBanner.classList.remove('hidden');
+            } else {
+                jobBanner.innerHTML = '';
+                jobBanner.classList.add('hidden');
+            }
+
             // Setelan jumlah orang riil
             document.getElementById('modal-adult-count').value = attendance ? attendance.adult_count : (guest.adult_pax || 2);
             document.getElementById('modal-child-count').value = attendance ? attendance.child_count : (guest.child_pax || 0);
 
             // Tampilkan status jika sudah pernah check-in
             const alertBox = document.getElementById('modal-alert');
+            const undoBtn = document.getElementById('modal-undo-btn');
             if (guest.is_attended) {
-                alertBox.className = "mb-4 p-3 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 block";
+                alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 block";
                 alertBox.innerText = "⚠️ Tamu ini SUDAH CHECK-IN sebelumnya. Anda dapat memperbarui data atau alokasi meja.";
+                if (undoBtn) undoBtn.classList.remove('hidden');
             } else {
-                alertBox.className = "mb-4 p-3 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 block";
+                alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 block";
                 alertBox.innerText = "🟢 Tamu belum check-in. Pastikan jumlah orang riil sudah benar.";
+                if (undoBtn) undoBtn.classList.add('hidden');
             }
 
             // Opsi Meja
@@ -1009,6 +1040,53 @@
             .catch(() => alert('Gagal menyimpan kehadiran.'));
         }
 
+        // 9b. Batalkan Check-In (Undo Check-In)
+        function undoCheckIn() {
+            const guestId = document.getElementById('modal-guest-id').value;
+            if (!guestId) return;
+            if (!confirm('Yakin ingin membatalkan status check-in tamu ini?')) return;
+
+            fetch('/scan/undo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                body: JSON.stringify({ guest_id: guestId })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (!res.success) {
+                    alert(res.message || 'Gagal membatalkan check-in.');
+                    return;
+                }
+                closeModal();
+                loadStats();
+                const searchResults = document.getElementById('search-results');
+                if (searchResults) searchResults.innerHTML = '';
+            })
+            .catch(() => alert('Gagal menghubungi server untuk membatalkan check-in.'));
+        }
+
+        // 9c. Indikator Koneksi Online / Offline
+        function updateConnectionStatus() {
+            const badge = document.getElementById('connection-status-badge');
+            const dot = document.getElementById('connection-status-dot');
+            const text = document.getElementById('connection-status-text');
+            if (!badge || !dot || !text) return;
+
+            if (navigator.onLine) {
+                badge.className = 'hidden sm:flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.innerText = 'Online';
+            } else {
+                badge.className = 'flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70';
+                dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+                text.innerText = 'Offline';
+            }
+        }
+
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        updateConnectionStatus();
+
         // 10. Pencarian Manual / Barcode Scanner Fisik
         function handleManualSearch() {
             const input = document.getElementById('manual-input');
@@ -1049,12 +1127,15 @@
                         ? '<span class="text-[10px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 px-1.5 py-0.5 rounded font-bold">Hadir</span>'
                         : '<span class="text-[10px] bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded">Belum</span>';
                     const tenantLabel = g.tenant ? g.tenant.name : 'Tanpa Pengundang';
+                    const jobTitlePart = (g.job_type && String(g.job_type).trim() !== '')
+                        ? ` | Pekerjaan: ${escapeHtml(g.job_type)}`
+                        : '';
 
                     resultsDiv.innerHTML += `
                         <div onclick="fetchGuestData('${g.qr_code}')" class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex justify-between items-center transition">
                             <div>
-                                <p class="text-xs font-bold text-slate-800 dark:text-white">${g.name} ${status}</p>
-                                <p class="text-[11px] text-slate-400">Pengundang: ${tenantLabel} | HP: ${g.phone || '-'}</p>
+                                <p class="text-xs font-bold text-slate-800 dark:text-white">${escapeHtml(g.name)} ${status}</p>
+                                <p class="text-[11px] text-slate-400">Pengundang: ${escapeHtml(tenantLabel)} | HP: ${escapeHtml(g.phone || '-')}${jobTitlePart}</p>
                             </div>
                             <button type="button" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">Pilih</button>
                         </div>

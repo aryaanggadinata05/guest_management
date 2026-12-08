@@ -29,6 +29,11 @@ class Guest extends Model
         });
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'qr_code';
+    }
+
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);

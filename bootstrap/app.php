@@ -5,6 +5,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -57,7 +58,12 @@ return Application::configure(basePath: dirname(__DIR__))
                     $request->session()->invalidate();
                     $request->session()->regenerateToken();
 
-                    return redirect('/login')->with('error', 'Akun Anda dinonaktifkan.');
+                    $response = new RedirectResponse(url('/login'));
+                    if ($request->hasSession()) {
+                        $response->setSession($request->session())->with('error', 'Akun Anda dinonaktifkan.');
+                    }
+
+                    return $response;
                 }
 
                 if ($user->role === 'register') {
@@ -66,7 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         return null;
                     }
 
-                    return redirect('/scan');
+                    return new RedirectResponse(url('/scan'));
                 }
 
                 // User dengan peran 'admin' dan 'tenant' diarahkan ke dashboard ('/')
@@ -75,7 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     return null;
                 }
 
-                return redirect('/');
+                return new RedirectResponse(url('/'));
             }
 
             // Pengguna belum login
@@ -83,6 +89,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return redirect('/login');
+            return new RedirectResponse(url('/login'));
         });
     })->create();
