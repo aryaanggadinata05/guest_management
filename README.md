@@ -1,135 +1,228 @@
+<div align="center">
+
 # Guest Management & Event Operations Platform
-*Sistem Manajemen Tamu, Registrasi QR Code Real-Time, WhatsApp Broadcast & Denah Meja Visual*
 
----
+<p>
+  <strong>Sistem Manajemen Tamu, Registrasi QR Code Real-Time, Import Multi-Sheet, WhatsApp Broadcast &amp; Denah Meja Visual</strong>
+</p>
 
-## 📌 Tentang Aplikasi
+<p>
+  <img src="https://img.shields.io/badge/PHP-8.3-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3">
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Filament-v3-FDAE4B?style=for-the-badge&logo=laravel&logoColor=white" alt="Filament v3">
+  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
+</p>
 
-**Guest Management** adalah sistem enterprise berbasis web untuk pengelolaan operasional acara berskala besar (Gala Dinner, Gathering, Konferensi, Resepsi). Dibangun menggunakan **Laravel 11**, **Filament v3**, dan **Livewire v3**, aplikasi ini menyatukan alur manajemen kuota tenant, distribusi undangan dan e-tiket via WhatsApp, pemetaan meja visual berbasis denah ballroom, dan meja registrasi kehadiran real-time.
+</div>
 
----
+<hr />
 
-## 🚀 Fitur Unggulan
+<h2>📌 Tentang Aplikasi</h2>
 
-### 1. Manajemen Hak Akses Multi-Peran (RBAC)
-- **Admin**: Akses penuh ke seluruh modul, master data acara, tenant, manajemen pengguna, denah meja, broadcast WhatsApp, dan pengaturan tampilan global.
-- **Tenant / Rekanan**: Akses mandiri untuk mengelola daftar tamu mereka sendiri sesuai alokasi kuota yang telah ditentukan per acara, cetak QR massal, dan export Excel.
-- **Petugas Scanner (`register`)**: Terkunci khusus pada antarmuka tunggal Meja Registrasi (`/scan`) tanpa akses ke panel admin, mendukung **Ploting Petugas per Event** (membatasi akses `/scan` hanya ke acara aktif yang ditugaskan, atau semua acara aktif jika tidak dibatasi).
-- **Ubah Password Mandiri**: Tersedia pada menu dropdown profil untuk Admin/Tenant dan tombol *Ubah Password* di header `/scan` untuk Petugas.
+<p>
+  <strong>Guest Management</strong> adalah platform operasional acara berbasis web untuk mengelola acara berskala besar seperti <em>Gala Dinner</em>, <em>Gathering</em>, Konferensi, maupun Resepsi. Dibangun dengan <strong>Laravel 13</strong> dan <strong>Filament v3</strong>, aplikasi ini mengintegrasikan manajemen kuota rekanan (<em>tenant</em>), import data terstruktur, distribusi undangan &amp; e-tiket WhatsApp, pemetaan meja visual berbasis denah ruangan, meja registrasi real-time, serta audit trail aktivitas.
+</p>
 
-### 2. Meja Registrasi & Scanner QR Presisi (`/scan`)
-- **Mode Ganda**: Mendukung pemindaian langsung via Kamera HP/Webcam (HTML5 QR Code) dan pemindai Barcode Fisik (USB Scanner) atau pencarian manual Nama/Nomor HP.
-- **Registrasi Tamu Walk-In On-the-Spot (`+ Tamu Walk-In`)**: Pendaftaran tamu baru langsung di meja registrasi (mendukung *Walk-In Umum / Tanpa Pengundang* maupun memilih Tenant dengan validasi kuota), otomatis check-in, dan langsung plot meja dengan validasi sisa kursi. Dilengkapi tombol cepat saat pencarian manual tidak menemukan data tamu.
-- **Ballroom Mode (Dark/Light)**: Tampilan kontras tinggi yang ramah pencahayaan redup ballroom, dilengkapi switch mode instan.
-- **Preferensi Tersimpan**: Sistem otomatis mengingat pilihan kamera/manual dan acara aktif terakhir untuk setiap petugas.
-- **Live Feed & Real-Time Counter**: Menampilkan ringkasan statistik kehadiran (Dewasa & Anak) serta feed 5 tamu terakhir yang melakukan check-in secara real-time.
+<hr />
 
-### 3. Distribusi Undangan & E-Tiket via WhatsApp
-- **Fase 1 (Direct wa.me)**: Pengiriman instan melalui tautan resmi WhatsApp Web / Mobile dengan template pesan dinamis (Nama Tamu, Acara, Pax, Link E-Tiket QR).
-- **Fase 2 (WhatsApp Gateway API & Bulk Broadcast)**: Integrasi gateway pihak ketiga dengan dukungan broadcast massal ke seluruh tamu terpilih serta pencatatan status pengiriman badge waktu.
-- **Halaman E-Tiket Publik**: Tampilan mobile-friendly untuk tamu melihat QR Code unik, status check-in, dan rincian acara.
+<h2>🚀 Fitur Utama &amp; Pembaruan</h2>
 
-### 4. Denah & Plotting Meja Visual (`/denah-meja`)
-- **Unggah Denah Venue**: Mendukung denah ruangan (ballroom/layout) per acara.
-- **Koordinat Persentase Responsif**: Posisi pin meja disimpan dalam persentase (`pos_x%`, `pos_y%`), memastikan posisi meja presisi di semua resolusi dan rasio layar.
-- **Mode Atur Posisi Pin**: Baki meja belum dipetakan, fitur *drag-and-drop* pin, dan tombol reset pin.
-- **Mode Plotting & Monitoring**: Pin berkode warna dinamis (Hijau: sisa > 2, Amber: sisa 1-2, Merah: penuh), slide-over drawer informasi meja, serta form penempatan tamu dengan proteksi pencegah *over-capacity*.
-- **Mode Fullscreen & Zoom Dimensi Nyata**: Tombol **Fullscreen Denah** (*Fit-to-Screen* default di desktop dengan *floating toolbar* dan keluar via `ESC`), pilihan zoom `Fit Layar`, `100%`, `125%`, `150%`, `200%`, serta **Mouse Drag-to-Pan**.
-- **Pengalaman Mobile Bergaya Google Maps & Quick Table Switcher**: Viewport touch-scrollable (`min-width: 820px`) dengan pin sentuh `44×44px`, mode `Fit Layar` dengan pin kompak anti-tumpuk (`30×30px`), serta bar **Daftar Cepat Meja** dengan filter zona di bawah denah.
+<table>
+  <thead>
+    <tr>
+      <th width="26%">Modul</th>
+      <th>Kemampuan &amp; Fitur</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>🔐 RBAC, Keamanan &amp; Audit Trail</strong></td>
+      <td>
+        <ul>
+          <li><strong>3 Peran Pengguna</strong>: <code>admin</code> (akses penuh), <code>tenant</code> (kelola tamu sesuai kuota acara), dan <code>register</code> (terkunci khusus di <code>/scan</code> dengan dukungan ploting per event).</li>
+          <li><strong>URL Aman Berbasis UUID</strong>: Route key pada <code>/guests</code> (<code>qr_code</code>) dan <code>/manajemen-meja</code> (<code>uuid</code>) menggunakan UUID untuk mencegah enumerasi ID angka.</li>
+          <li><strong>Master Tenant Unik</strong>: Validasi form dan <em>unique constraint</em> database pada nama tenant di <code>/tenants</code> untuk mencegah duplikasi data pengundang.</li>
+          <li><strong>Log Aktivitas (<code>/activity-logs</code>)</strong>: Halaman audit <em>read-only</em> khusus Admin yang mencatat setiap aksi <em>Check-In</em>, <em>Batal Check-In</em>, <em>Walk-In</em>, dan <em>Import Multi-Sheet</em>.</li>
+          <li><strong>Ubah Password Mandiri</strong>: Tersedia di dropdown profil Admin/Tenant dan modal di header <code>/scan</code> untuk Petugas.</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>📷 Meja Registrasi &amp; Scanner QR (<code>/scan</code>)</strong></td>
+      <td>
+        <ul>
+          <li><strong>Mode Ganda</strong>: Kamera HP/Webcam (HTML5-QRCode) dan Barcode Scanner Fisik / Pencarian Manual.</li>
+          <li><strong>Pencarian Multi-Kriteria</strong>: Cari tamu berdasarkan <strong>Nama</strong>, <strong>No. HP</strong>, <strong>QR Code</strong>, <strong>Pekerjaan/Instansi</strong> (<code>job_type</code>), maupun <strong>Nama Tenant Pengundang</strong>.</li>
+          <li><strong>Eksposur Pekerjaan / Instansi</strong>: Ditampilkan pada hasil pencarian, banner khusus di modal <em>Konfirmasi Data Tamu</em> (jika terisi), dan feed 5 tamu terakhir check-in.</li>
+          <li><strong>Batalkan Check-In (Undo)</strong>: Petugas dapat membatalkan status check-in tamu langsung dari modal konfirmasi jika terjadi salah pilih.</li>
+          <li><strong>Walk-In On-the-Spot (<code>+ Tamu Walk-In</code>)</strong>: Pendaftaran tamu dadakan lengkap dengan validasi kuota tenant &amp; sisa kursi meja.</li>
+          <li><strong>Indikator Koneksi &amp; Ballroom Mode</strong>: Badge status <em>Online / Offline</em> real-time di header, switch tema Gelap/Terang, dan preferensi mode/event tersimpan per petugas.</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>👥 Daftar Tamu &amp; Import Multi-Sheet (<code>/guests</code>)</strong></td>
+      <td>
+        <ul>
+          <li><strong>Import Multi-Sheet (<code>.xlsx</code>)</strong>: Khusus Admin untuk mengisi sheet <code>Tenants</code>, <code>Tables</code>, dan <code>Guests</code> sekaligus dalam satu transaksi atomik (<em>auto-rollback</em> jika ada kesalahan input), lengkap dengan tombol <strong>Download Template Excel</strong> berdropdown.</li>
+          <li><strong>Import Tamu Standar (CSV)</strong>: Mendukung import massal per tenant dengan pengecekan kuota acara otomatis.</li>
+          <li><strong>Aksi Tabel Ringkas</strong>: Tombol ikon berwarna berdasarkan fungsi (<code>Edit</code> kuning, <code>Preview QR</code> biru, <code>Download QR</code> hijau), dropdown <strong>Kirim</strong> (<code>Kirim WA</code> &amp; <code>Kirim Gateway</code>), serta pagination ringkas (<code>10</code>, <code>25</code>, <code>50</code>).</li>
+          <li><strong>Filter Cepat</strong>: Filter berdasarkan Status Acara, Tenant, <strong>Status Undangan WA</strong> (<em>Sudah Terkirim</em> / <em>Belum Terkirim</em>), dan <strong>Alokasi Meja</strong> (<em>Sudah Dapat Meja</em> / <em>Belum Dapat Meja</em>).</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>💬 Undangan WhatsApp &amp; E-Tiket</strong></td>
+      <td>
+        <ul>
+          <li><strong>Direct <code>wa.me</code></strong>: Pengiriman instan dengan template pesan dinamis (Nama, Acara, Pax, Link E-Tiket QR).</li>
+          <li><strong>WhatsApp Gateway &amp; Bulk Broadcast</strong>: Pengiriman massal ke tamu terpilih dengan pencatatan status <code>wa_sent_at</code> yang akurat.</li>
+          <li><strong>E-Tiket Publik</strong>: Halaman mobile-friendly untuk menampilkan QR Code unik tamu dan detail acara.</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>🗺️ Denah &amp; Plotting Meja Visual (<code>/denah-meja</code>)</strong></td>
+      <td>
+        <ul>
+          <li>Unggah denah venue per acara dengan koordinat pin berbasis persentase (<code>pos_x%</code>, <code>pos_y%</code>).</li>
+          <li>Mode <em>Atur Posisi Pin</em> (drag-and-drop &amp; reset pin) serta mode <em>Plotting &amp; Monitoring</em> dengan kode warna kapasitas meja (Hijau, Amber, Merah).</li>
+          <li>Mode <strong>Fullscreen</strong> (keluar via <kbd>ESC</kbd>), pilihan zoom, <em>drag-to-pan</em>, serta tampilan mobile <em>Quick Table Switcher</em> dengan filter zona.</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>🎨 Dynamic Branding</strong></td>
+      <td>
+        <ul>
+          <li>Kustomisasi Nama Aplikasi, Subtitle Login, Logo, Favicon, Wallpaper Login, serta Warna Primary &amp; Secondary melalui menu <strong>Pengaturan Tampilan</strong>.</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
-### 5. Dynamic Branding & Multi-Theme
-- Kustomisasi Nama Aplikasi, Subtitle Login, Logo Resmi, Favicon, serta Warna Utama (*Primary Color*) dan Sekunder (*Secondary Color*) via menu Pengaturan Tampilan.
-- Opsi wallpaper kustom foto atau gradien modern pada layar login.
+<hr />
 
----
+<h2>🛠️ Tech Stack &amp; Kebutuhan Sistem</h2>
 
-## 🛠️ Tech Stack & Kebutuhan Sistem
+<table>
+  <thead>
+    <tr>
+      <th>Komponen</th>
+      <th>Versi / Paket</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Bahasa</strong></td><td>PHP <code>^8.3</code></td></tr>
+    <tr><td><strong>Framework</strong></td><td>Laravel <code>^13.17</code></td></tr>
+    <tr><td><strong>Admin Panel</strong></td><td>Filament <code>^3.2</code> + Livewire v3</td></tr>
+    <tr><td><strong>Database</strong></td><td>MySQL <code>^8.0</code> / MariaDB <code>^10.4</code></td></tr>
+    <tr><td><strong>Frontend</strong></td><td>Tailwind CSS, Alpine.js, HTML5-QRCode</td></tr>
+    <tr><td><strong>Excel &amp; QR</strong></td><td><code>pxlrbt/filament-excel</code> (PhpSpreadsheet), <code>simplesoftwareio/simple-qrcode</code></td></tr>
+  </tbody>
+</table>
 
-- **PHP**: `^8.2` (Direkomendasikan PHP 8.3)
-- **Framework**: Laravel `^11.0`
-- **Admin Panel & Form**: Filament `^3.2`
-- **Fullstack Reactivity**: Livewire `^3.5`
-- **Database**: MySQL `^8.0` / MariaDB `^10.4`
-- **Frontend & Styling**: Tailwind CSS, Alpine.js, HTML5-QRCode
-- **Ekspor/Impor**: Maatwebsite Excel / Filament Excel
+<hr />
 
----
+<h2>📦 Panduan Instalasi Lokal</h2>
 
-## 📦 Panduan Instalasi Lokal
+<details open>
+<summary><strong>Klik untuk melihat langkah instalasi &amp; konfigurasi</strong></summary>
 
-### 1. Klon Repositori
-```bash
-git clone <URL_REPOSITORY_ANDA>
-cd guest_management
-```
+<br />
 
-### 2. Instal Dependensi
-```bash
-composer install
-npm install && npm run build
-```
-
-### 3. Konfigurasi Environment
-Salin file konfigurasi environment dan sesuaikan kredensial database Anda:
-```bash
-cp .env.example .env
-php artisan key:generate
-```
-Buka file `.env` dan atur koneksi database:
-```ini
-DB_CONNECTION=mysql
+<ol>
+  <li>
+    <strong>Klon Repositori</strong>
+    <pre><code>git clone &lt;URL_REPOSITORY_ANDA&gt;
+cd guest_management</code></pre>
+  </li>
+  <li>
+    <strong>Instal Dependensi PHP &amp; Asset Frontend</strong>
+    <pre><code>composer install
+npm install && npm run build</code></pre>
+  </li>
+  <li>
+    <strong>Konfigurasi Environment</strong>
+    <pre><code>cp .env.example .env
+php artisan key:generate</code></pre>
+    <p>Sesuaikan koneksi database pada file <code>.env</code>:</p>
+    <pre><code>DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=guest_management
 DB_USERNAME=root
-DB_PASSWORD=
-```
+DB_PASSWORD=</code></pre>
+  </li>
+  <li>
+    <strong>Migrasi Database, Seeder &amp; Storage Symlink</strong>
+    <pre><code>php artisan migrate --seed
+php artisan storage:link</code></pre>
+  </li>
+  <li>
+    <strong>Jalankan Server &amp; Queue Worker</strong>
+    <pre><code>php artisan serve
+php artisan queue:work</code></pre>
+    <p><em>Catatan: Jalankan <code>php artisan queue:work</code> (atau Supervisor di production) agar proses import CSV dan job background berjalan otomatis. Jika melakukan pembaruan kode view, bersihkan cache dengan <code>php artisan optimize:clear</code>.</em></p>
+  </li>
+</ol>
 
-### 4. Migrasi Database & Seeder
-```bash
-php artisan migrate --seed
-```
+</details>
 
-### 5. Buat Symlink Storage
-```bash
-php artisan storage:link
-```
+<hr />
 
-### 6. Jalankan Server Pengembangan
-```bash
-php artisan serve
-```
-Buka browser pada: `http://localhost:8000`
+<h2>🔑 Akun Bawaan (Default Credentials)</h2>
 
----
+<table>
+  <thead>
+    <tr>
+      <th>Peran (Role)</th>
+      <th>Username</th>
+      <th>Password</th>
+      <th>Akses URL</th>
+      <th>Deskripsi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Administrator</strong></td>
+      <td><code>admin</code></td>
+      <td><code>P123</code></td>
+      <td><code>/</code></td>
+      <td>Akses penuh seluruh sistem</td>
+    </tr>
+    <tr>
+      <td><strong>Tenant</strong></td>
+      <td><code>joko</code></td>
+      <td><code>P123</code></td>
+      <td><code>/</code></td>
+      <td>Pengelolaan tamu per tenant</td>
+    </tr>
+    <tr>
+      <td><strong>Petugas Scanner</strong></td>
+      <td><code>petugas1</code></td>
+      <td><code>P123</code></td>
+      <td><code>/scan</code></td>
+      <td>Khusus meja registrasi &amp; scan QR</td>
+    </tr>
+  </tbody>
+</table>
 
-## 🔑 Akun Bawaan (Default Credentials)
+<hr />
 
-| Peran (Role) | Username | Password | Akses URL | Deskripsi |
-|---|---|---|---|---|
-| **Administrator** | `admin` | `P123` | `/` | Akses penuh seluruh sistem |
-| **Tenant** | `joko` | `P123` | `/` | Pengelolaan tamu per tenant |
-| **Petugas Scanner** | `petugas1` | `P123` | `/scan` | Khusus meja registrasi & scan QR |
+<h2>🧪 Pengujian &amp; Standar Kode</h2>
 
----
+<p>Jalankan seluruh suite pengujian otomatis (73 feature/unit tests):</p>
 
-## 🧪 Menjalankan Automated Tests
+<pre><code>php artisan test --compact</code></pre>
 
-Aplikasi dilengkapi dengan suite pengujian otomatis fitur dan keamanan:
-```bash
-php artisan test --compact
-```
-Atau jalankan PHPUnit secara langsung:
-```bash
-vendor/bin/phpunit
-```
+<p>Periksa kepatuhan format kode PHP (Laravel Pint):</p>
 
-Untuk memeriksa kepatuhan standar format kode:
-```bash
-vendor/bin/pint --test
-```
+<pre><code>vendor/bin/pint --test</code></pre>
 
----
+<hr />
 
-## 📄 Lisensi
-Hak Cipta © 2026. Seluruh hak cipta dilindungi.
+<div align="center">
+  <p><sub>Hak Cipta &copy; 2026 Guest Management System &bull; AAA-05. Seluruh hak cipta dilindungi.</sub></p>
+</div>
