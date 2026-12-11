@@ -5,12 +5,16 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\EventResource\Pages;
 use App\Filament\Resources\EventResource\RelationManagers;
 use App\Models\Event;
+use App\Models\Setting;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Section;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\IconColumn;
@@ -70,6 +74,25 @@ class EventResource extends Resource
                         ];
                     })
                     ->helperText('Unggah gambar denah venue/ballroom (PNG, JPG, WebP) sebagai latar belakang pemetaan meja.')
+                    ->columnSpanFull(),
+
+                Section::make('Pesan Selamat Datang Otomatis (WhatsApp API)')
+                    ->schema([
+                        Toggle::make('auto_welcome_wa')
+                            ->label('Aktifkan Welcome Message Otomatis Saat Check-In')
+                            ->helperText('Pesan otomatis dikirim melalui WhatsApp API saat tamu berhasil check-in dan memiliki nomor HP valid.')
+                            ->default(false)
+                            ->live(),
+                        Textarea::make('wa_welcome_template')
+                            ->label('Template Welcome Message')
+                            ->rows(4)
+                            ->nullable()
+                            ->placeholder(fn (): string => filled(Setting::get()->wa_welcome_template)
+                                ? (string) Setting::get()->wa_welcome_template
+                                : Event::getDefaultWelcomeTemplate())
+                            ->visible(fn (Get $get): bool => (bool) $get('auto_welcome_wa'))
+                            ->helperText('Kosongkan untuk memakai template dari Pengaturan Global, atau isi untuk menimpa khusus acara ini. Variabel dinamis: {nama}, {acara}, {meja}, {pengundang}, {pax}, {link_tiket} (alias {link_eticket}).'),
+                    ])
                     ->columnSpanFull(),
             ]);
     }

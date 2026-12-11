@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Setting;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -37,6 +39,20 @@ class WhatsAppService
     }
 
     /**
+     * Validasi ketat nomor HP untuk pengiriman otomatis (10–15 digit angka setelah normalisasi 62...).
+     */
+    public static function formatValidWhatsAppPhone(?string $phone): ?string
+    {
+        $normalized = self::formatPhoneNumber($phone);
+
+        if (! $normalized || preg_match('/^[0-9]{10,15}$/', $normalized) !== 1) {
+            return null;
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Susun teks pesan dari template dinamis berdasarkan data tamu
      */
     public static function buildMessage(Guest $guest, ?string $customTemplate = null): string
@@ -64,6 +80,48 @@ class WhatsAppService
             '{link_tiket}' => $ticketUrl,
             '{qr_code}' => $guest->qr_code,
             '{pengundang}' => $guest->tenant?->name ?? 'Panitia',
+        ];
+
+        return str_replace(array_keys($replacements), array_values($replacements), $template);
+    }
+
+    /**
+     * Susun teks Welcome Message otomatis dengan resolusi Hybrid:
+     * 1. Template khusus acara (jika diisi)
+     * 2. Template global di Setting (jika diisi)
+     * 3. Default bawaan Event::getDefaultWelcomeTemplate()
+     */
+    public static function buildWelcomeMessage(Guest $guest): string
+    {
+        $eventTemplate = trim((string) ($guest->event?->wa_welcome_template ?? ''));
+        $globalTemplate = trim((string) (Setting::get()->wa_welcome_template ?? ''));
+
+        if ($eventTemplate !== '') {
+            $template = $eventTemplate;
+        } elseif ($globalTemplate !== '') {
+            $template = $globalTemplate;
+        } else {
+            $template = Event::getDefaultWelcomeTemplate();
+        }
+
+        $tableName = $guest->table?->name ?: 'Meja belum ditentukan';
+        $actualPax = $guest->attendance
+            ? ((int) $guest->attendance->adult_count + (int) $guest->attendance->child_count)
+            : ((int) ($guest->adult_pax ?? 0) + (int) ($guest->child_pax ?? 0));
+
+        $effectiveQr = $guest->getEffectiveQrCode();
+        $ticketUrl = filled($effectiveQr)
+            ? route('invitation.show', ['qr_code' => $effectiveQr])
+            : '';
+
+        $replacements = [
+            '{nama}' => $guest->name,
+            '{acara}' => $guest->event?->name ?? 'Acara',
+            '{meja}' => $tableName,
+            '{pengundang}' => $guest->tenant?->name ?? 'Panitia',
+            '{pax}' => (string) max(1, $actualPax),
+            '{link_tiket}' => $ticketUrl,
+            '{link_eticket}' => $ticketUrl,
         ];
 
         return str_replace(array_keys($replacements), array_values($replacements), $template);
@@ -111,38 +169,9 @@ class WhatsAppService
         }
 
         $message = $customMessage ?: self::buildMessage($guest);
-        $provider = $settings->wa_gateway_provider ?: 'fonnte';
 
         try {
-            $response = match ($provider) {
-                'fonnte' => Http::timeout(15)
-                    ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
-                    ->asForm()
-                    ->post('https://api.fonnte.com/send', [
-                        'target' => $phone,
-                        'message' => $message,
-                        'countryCode' => '62',
-                    ]),
-
-                'wablas' => Http::timeout(15)
-                    ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
-                    ->asForm()
-                    ->post(rtrim($settings->wa_gateway_endpoint ?: 'https://phone.wablas.com', '/').'/api/send-message', [
-                        'phone' => $phone,
-                        'message' => $message,
-                    ]),
-
-                default => Http::timeout(15)
-                    ->withHeaders([
-                        'Authorization' => $settings->wa_gateway_api_key,
-                        'Accept' => 'application/json',
-                    ])
-                    ->post($settings->wa_gateway_endpoint ?: 'https://api.fonnte.com/send', [
-                        'target' => $phone,
-                        'phone' => $phone,
-                        'message' => $message,
-                    ]),
-            };
+            $response = self::dispatchGatewayHttp($phone, $message, $settings, 15);
 
             if ($response->successful()) {
                 $guest->update(['wa_sent_at' => now()]);
@@ -154,7 +183,7 @@ class WhatsAppService
             }
 
             Log::warning('WhatsApp Gateway Error Response', [
-                'provider' => $provider,
+                'provider' => $settings->wa_gateway_provider ?: 'fonnte',
                 'status' => $response->status(),
                 'body' => $response->body(),
             ]);
@@ -166,6 +195,53 @@ class WhatsAppService
         } catch (\Throwable $e) {
             Log::error('WhatsApp Gateway Exception', ['error' => $e->getMessage()]);
 
+            return [
+                'success' => false,
+                'message' => 'Gagal terhubung ke server WhatsApp Gateway: '.$e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Kirim pesan mentah via WhatsApp Gateway API tanpa menyentuh kolom wa_sent_at (dipakai Welcome WA).
+     *
+     * @return array{success: bool, message: string}
+     */
+    public static function sendRawMessage(string $targetPhone, string $message, int $timeoutSeconds = 5): array
+    {
+        $phone = self::formatValidWhatsAppPhone($targetPhone);
+
+        if (! $phone) {
+            return [
+                'success' => false,
+                'message' => 'Nomor telepon tidak valid (harus 10–15 digit setelah normalisasi).',
+            ];
+        }
+
+        $settings = Setting::get();
+
+        if (blank($settings->wa_gateway_api_key)) {
+            return [
+                'success' => false,
+                'message' => 'API Key / Token WhatsApp Gateway belum diisi.',
+            ];
+        }
+
+        try {
+            $response = self::dispatchGatewayHttp($phone, $message, $settings, min(5, max(1, $timeoutSeconds)));
+
+            if ($response->successful()) {
+                return [
+                    'success' => true,
+                    'message' => "Pesan berhasil dikirim ke {$phone}.",
+                ];
+            }
+
+            return [
+                'success' => false,
+                'message' => 'Gateway menolak pesan: '.($response->json('reason') ?? $response->json('message') ?? $response->body()),
+            ];
+        } catch (\Throwable $e) {
             return [
                 'success' => false,
                 'message' => 'Gagal terhubung ke server WhatsApp Gateway: '.$e->getMessage(),
@@ -199,38 +275,9 @@ class WhatsAppService
         }
 
         $message = $customMessage ?: "🔔 *Pesan Pengujian Sistem Guest Management*\n\nKoneksi WhatsApp Gateway berhasil terhubung dengan baik! Sistem siap melakukan pengiriman undangan.\n\nWaktu: ".now()->translatedFormat('d F Y, H:i:s');
-        $provider = $settings->wa_gateway_provider ?: 'fonnte';
 
         try {
-            $response = match ($provider) {
-                'fonnte' => Http::timeout(15)
-                    ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
-                    ->asForm()
-                    ->post('https://api.fonnte.com/send', [
-                        'target' => $phone,
-                        'message' => $message,
-                        'countryCode' => '62',
-                    ]),
-
-                'wablas' => Http::timeout(15)
-                    ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
-                    ->asForm()
-                    ->post(rtrim($settings->wa_gateway_endpoint ?: 'https://phone.wablas.com', '/').'/api/send-message', [
-                        'phone' => $phone,
-                        'message' => $message,
-                    ]),
-
-                default => Http::timeout(15)
-                    ->withHeaders([
-                        'Authorization' => $settings->wa_gateway_api_key,
-                        'Accept' => 'application/json',
-                    ])
-                    ->post($settings->wa_gateway_endpoint ?: 'https://api.fonnte.com/send', [
-                        'target' => $phone,
-                        'phone' => $phone,
-                        'message' => $message,
-                    ]),
-            };
+            $response = self::dispatchGatewayHttp($phone, $message, $settings, 15);
 
             if ($response->successful()) {
                 return [
@@ -249,5 +296,44 @@ class WhatsAppService
                 'message' => 'Koneksi gagal: '.$e->getMessage(),
             ];
         }
+    }
+
+    protected static function dispatchGatewayHttp(
+        string $phone,
+        string $message,
+        Setting $settings,
+        int $timeoutSeconds = 15
+    ): Response {
+        $provider = $settings->wa_gateway_provider ?: 'fonnte';
+
+        return match ($provider) {
+            'fonnte' => Http::timeout($timeoutSeconds)
+                ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
+                ->asForm()
+                ->post('https://api.fonnte.com/send', [
+                    'target' => $phone,
+                    'message' => $message,
+                    'countryCode' => '62',
+                ]),
+
+            'wablas' => Http::timeout($timeoutSeconds)
+                ->withHeaders(['Authorization' => $settings->wa_gateway_api_key])
+                ->asForm()
+                ->post(rtrim($settings->wa_gateway_endpoint ?: 'https://phone.wablas.com', '/').'/api/send-message', [
+                    'phone' => $phone,
+                    'message' => $message,
+                ]),
+
+            default => Http::timeout($timeoutSeconds)
+                ->withHeaders([
+                    'Authorization' => $settings->wa_gateway_api_key,
+                    'Accept' => 'application/json',
+                ])
+                ->post($settings->wa_gateway_endpoint ?: 'https://api.fonnte.com/send', [
+                    'target' => $phone,
+                    'phone' => $phone,
+                    'message' => $message,
+                ]),
+        };
     }
 }

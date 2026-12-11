@@ -38,8 +38,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // Hanya admin dan tenant yang aktif yang boleh login ke dashboard Filament (/)
-        return (bool) $this->is_active && in_array($this->role, ['admin', 'tenant'], true);
+        // Admin, tenant, dan petugas register aktif diperbolehkan masuk panel (dibatasi CheckRoleAccess)
+        return (bool) $this->is_active && in_array($this->role, ['admin', 'tenant', 'register'], true);
     }
 
     // public function tenant(): HasOne
@@ -87,5 +87,14 @@ class User extends Authenticatable implements FilamentUser
         }
 
         return new EloquentCollection;
+    }
+
+    public function canAccessEvent(int $eventId): bool
+    {
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        return $this->getAccessibleEvents()->contains('id', $eventId);
     }
 }

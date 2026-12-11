@@ -87,6 +87,7 @@
         <ul>
           <li><strong>Direct <code>wa.me</code></strong>: Pengiriman instan dengan template pesan dinamis (Nama, Acara, Pax, Link E-Tiket QR).</li>
           <li><strong>WhatsApp Gateway &amp; Bulk Broadcast</strong>: Pengiriman massal ke tamu terpilih dengan pencatatan status <code>wa_sent_at</code> yang akurat.</li>
+          <li><strong>Auto Welcome Message Saat Check-In (Hybrid Template)</strong>: Pengiriman pesan selamat datang otomatis via WhatsApp API saat check-in (QR Scan, Walk-In, maupun Pendamping) jika toggle acara aktif &amp; nomor HP valid (<code>10–15</code> digit). Menggunakan prioritas template <strong>Override Acara &rarr; Global Setting &rarr; Default</strong> dengan variabel <code>{nama}</code>, <code>{acara}</code>, <code>{meja}</code>, <code>{pengundang}</code>, <code>{pax}</code>, dan <code>{link_tiket}</code> / <code>{link_eticket}</code> (via <code>getEffectiveQrCode()</code>), guard anti-spam <code>welcome_wa_sent_at</code>, timeout API singkat, dan pencatatan <code>ActivityLog</code>.</li>
           <li><strong>E-Tiket Publik</strong>: Halaman mobile-friendly untuk menampilkan QR Code unik tamu dan detail acara.</li>
         </ul>
       </td>
@@ -96,7 +97,8 @@
       <td>
         <ul>
           <li>Unggah denah venue per acara dengan koordinat pin berbasis persentase (<code>pos_x%</code>, <code>pos_y%</code>).</li>
-          <li>Mode <em>Atur Posisi Pin</em> (drag-and-drop &amp; reset pin) serta mode <em>Plotting &amp; Monitoring</em> dengan kode warna kapasitas meja (Hijau, Amber, Merah).</li>
+          <li>Mode <em>Atur Posisi Pin</em> (drag-and-drop &amp; reset pin khusus <code>admin</code>) serta mode <em>Plotting &amp; Monitoring</em> dengan kode warna kapasitas meja (Hijau, Amber, Merah).</li>
+          <li><strong>Akses Terbatas Petugas Scanner (<code>register</code>)</strong>: Petugas <code>/scan</code> dapat membuka <code>/denah-meja</code> (via tombol navigasi cepat) khusus untuk memantau kursi dan mengelola plotting tamu pada acara yang ditugaskan, dengan tata letak/posisi meja terkunci (<code>403 Forbidden</code> untuk perubahan layout).</li>
           <li>Mode <strong>Fullscreen</strong> (keluar via <kbd>ESC</kbd>), pilihan zoom, <em>drag-to-pan</em>, serta tampilan mobile <em>Quick Table Switcher</em> dengan filter zona.</li>
         </ul>
       </td>
@@ -223,7 +225,7 @@ php artisan queue:work</code></pre>
 
 <h2>🧪 Pengujian &amp; Standar Kode</h2>
 
-<p>Jalankan seluruh suite pengujian otomatis (85 feature/unit tests):</p>
+<p>Jalankan seluruh suite pengujian otomatis (90 feature/unit tests):</p>
 
 <pre><code>php artisan test --compact</code></pre>
 

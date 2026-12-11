@@ -16,6 +16,7 @@ class Guest extends Model
     protected $casts = [
         'is_attended' => 'boolean',
         'wa_sent_at' => 'datetime',
+        'welcome_wa_sent_at' => 'datetime',
         'adult_pax' => 'integer',
         'child_pax' => 'integer',
         'parent_guest_id' => 'integer',

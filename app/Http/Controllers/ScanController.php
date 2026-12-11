@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Imports\GuestImporter;
+use App\Jobs\SendWelcomeWhatsAppJob;
 use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\Event;
@@ -11,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Table;
 use App\Models\User;
 use App\Services\CheckInCancellationService;
+use App\Services\WhatsAppService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -386,6 +388,8 @@ class ScanController extends Controller
                         ]
                     );
 
+                    $this->dispatchWelcomeWhatsAppIfEligible($companion, $guest->event);
+
                     return response()->json([
                         'success' => true,
                         'message' => "Pendamping {$companion->name} berhasil check-in (1 kursi dipindahkan dari {$guest->name})!",
@@ -416,6 +420,8 @@ class ScanController extends Controller
                         'child_count' => $newChildCount,
                     ]
                 );
+
+                $this->dispatchWelcomeWhatsAppIfEligible($guest, $guest->event);
 
                 return response()->json([
                     'success' => true,
@@ -517,6 +523,8 @@ class ScanController extends Controller
                 ]
             );
 
+            $this->dispatchWelcomeWhatsAppIfEligible($guest, $guest->event);
+
             if ($shouldCreateCompanionOnFirstCheckIn) {
                 $companion = Guest::create([
                     'parent_guest_id' => $guest->id,
@@ -552,6 +560,8 @@ class ScanController extends Controller
                         'table_id' => $guest->table_id,
                     ]
                 );
+
+                $this->dispatchWelcomeWhatsAppIfEligible($companion, $guest->event);
 
                 return response()->json([
                     'success' => true,
@@ -873,6 +883,8 @@ class ScanController extends Controller
                     ]
                 );
 
+                $this->dispatchWelcomeWhatsAppIfEligible($companion, $event);
+
                 return response()->json([
                     'success' => true,
                     'message' => "Pendamping {$companion->name} berhasil didaftarkan untuk {$parentGuest->name}!",
@@ -982,6 +994,8 @@ class ScanController extends Controller
                 ]
             );
 
+            $this->dispatchWelcomeWhatsAppIfEligible($guest, $event);
+
             return response()->json([
                 'success' => true,
                 'message' => "Tamu Walk-In {$guest->name} berhasil didaftarkan & check-in ({$adults} Dewasa, {$children} Anak)!",
@@ -996,5 +1010,18 @@ class ScanController extends Controller
                 'stats' => $this->buildStatsPayload($eventId),
             ]);
         });
+    }
+
+    protected function dispatchWelcomeWhatsAppIfEligible(Guest $guest, ?Event $event): void
+    {
+        if (! $event?->auto_welcome_wa || ! is_null($guest->welcome_wa_sent_at)) {
+            return;
+        }
+
+        if (blank(WhatsAppService::formatValidWhatsAppPhone($guest->phone))) {
+            return;
+        }
+
+        SendWelcomeWhatsAppJob::dispatch($guest->id)->afterCommit();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Models\Event;
 use App\Models\Setting;
 use App\Services\WhatsAppService;
 use Filament\Actions\Action;
@@ -228,6 +229,13 @@ class ManageSettings extends Page implements HasForms
                                             ->default(fn () => Setting::getDefaultWaTemplate())
                                             ->placeholder(Setting::getDefaultWaTemplate())
                                             ->helperText('Variabel dinamis: {nama}, {acara}, {lokasi}, {tanggal}, {meja}, {pax}, {dewasa}, {anak}, {link_tiket}, {qr_code}, {pengundang}.'),
+
+                                        Textarea::make('wa_welcome_template')
+                                            ->label('Template Welcome Message Default (Global)')
+                                            ->rows(4)
+                                            ->nullable()
+                                            ->placeholder(Event::getDefaultWelcomeTemplate())
+                                            ->helperText('Dipakai sebagai template bawaan saat tamu check-in pada acara yang mengaktifkan Auto Welcome WA (jika template khusus acara dikosongkan). Variabel dinamis: {nama}, {acara}, {meja}, {pengundang}, {pax}, {link_tiket} (alias {link_eticket}).'),
                                     ]),
 
                                 Section::make('Konfigurasi WhatsApp Gateway (Broadcast Otomatis)')

@@ -820,10 +820,53 @@
             border-radius: 9999px;
             flex-shrink: 0;
         }
+        .tm-lock-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.7rem;
+            border-radius: 0.65rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border: 1px solid #fcd34d;
+            background-color: #fffbeb;
+            color: #92400e;
+        }
+        html.dark .tm-lock-badge {
+            border-color: #b45309;
+            background-color: rgba(120, 53, 15, 0.35);
+            color: #fde68a;
+        }
+        .tm-scan-back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.42rem 0.75rem;
+            border-radius: 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            color: #1e293b;
+            text-decoration: none;
+            transition: background-color 0.15s ease;
+        }
+        .tm-scan-back-btn:hover {
+            background-color: #e2e8f0;
+        }
+        html.dark .tm-scan-back-btn {
+            border-color: #334155;
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        html.dark .tm-scan-back-btn:hover {
+            background-color: #334155;
+        }
     </style>
 
     <div x-data="{
         mode: @entangle('mode'),
+        canManageLayout: {{ $canManageLayout ? 'true' : 'false' }},
         zoomLevel: @entangle('zoomLevel'),
         selectedTableForPosition: @entangle('selectedTableForPosition'),
         isFullscreen: false,
@@ -903,7 +946,7 @@
         },
 
         startDrag(tableId, event) {
-            if (this.mode !== 'position') return;
+            if (!this.canManageLayout || this.mode !== 'position') return;
             this.dragTargetId = tableId;
             this.startX = event.clientX || (event.touches ? event.touches[0].clientX : 0);
             this.startY = event.clientY || (event.touches ? event.touches[0].clientY : 0);
@@ -971,7 +1014,7 @@
         handlePinClick(tableId) {
             if (this.isDragging || this.hasMovedPastThreshold || this.justPanned) return;
 
-            if (this.mode === 'plotting') {
+            if (!this.canManageLayout || this.mode === 'plotting') {
                 $wire.openTableDrawer(tableId);
             } else {
                 this.selectedTableForPosition = tableId;
@@ -982,7 +1025,7 @@
         // Detail 2: Presisi Klik Saat Zoom dihitung langsung dari inner canvas wrapper ($refs.canvas)
         handleCanvasClick(event) {
             if (this.isDragging || this.hasMovedPastThreshold || this.justPanned) return;
-            if (this.mode !== 'position') return;
+            if (!this.canManageLayout || this.mode !== 'position') return;
             if (!this.selectedTableForPosition) return;
 
             const rect = this.$refs.canvas.getBoundingClientRect();
@@ -1041,28 +1084,39 @@
                     </select>
                 </div>
 
-                {{-- Mode Switcher --}}
-                <div class="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800 max-w-full">
-                    <button type="button"
-                            wire:click="setMode('plotting')"
-                            class="tm-btn !border-0 {{ $mode === 'plotting' ? 'tm-btn-primary' : '' }}"
-                            title="Mode Plotting Tamu & Monitoring Kapasitas">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        <span>Plotting & Monitoring</span>
-                    </button>
-                    <button type="button"
-                            wire:click="setMode('position')"
-                            class="tm-btn !border-0 {{ $mode === 'position' ? 'tm-btn-primary' : '' }}"
-                            title="Mode Atur Posisi Koordinat Pin Meja">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>Atur Posisi Pin</span>
-                    </button>
-                </div>
+                {{-- Mode Switcher / Status Lock --}}
+                @if($canManageLayout)
+                    <div class="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800 max-w-full">
+                        <button type="button"
+                                wire:click="setMode('plotting')"
+                                class="tm-btn !border-0 {{ $mode === 'plotting' ? 'tm-btn-primary' : '' }}"
+                                title="Mode Plotting Tamu & Monitoring Kapasitas">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span>Plotting & Monitoring</span>
+                        </button>
+                        <button type="button"
+                                wire:click="setMode('position')"
+                                class="tm-btn !border-0 {{ $mode === 'position' ? 'tm-btn-primary' : '' }}"
+                                title="Mode Atur Posisi Koordinat Pin Meja">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>Atur Posisi Pin</span>
+                        </button>
+                    </div>
+                @else
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span class="tm-lock-badge">
+                            <span>🔒 Mode Plotting Tamu — Tata letak meja dikunci</span>
+                        </span>
+                        <a href="{{ route('scan.index') }}" class="tm-scan-back-btn">
+                            <span>&larr; Kembali ke /scan</span>
+                        </a>
+                    </div>
+                @endif
             </div>
 
             <div class="flex items-center flex-wrap gap-2.5">
@@ -1267,7 +1321,7 @@
                                 <div wire:key="pin-{{ $table->id }}"
                                      class="tm-pin {{ $zoomLevel === 'fit' ? 'tm-pin-compact' : '' }} {{ $isDimmed ? 'is-dimmed' : '' }} {{ $isHighlightedByTenant ? 'is-highlighted' : '' }}"
                                      :class="{ 'is-selected': selectedTableForPosition == {{ $table->id }} || {{ $activeTableId == $table->id ? 'true' : 'false' }} }"
-                                     style="left: {{ $table->pos_x }}%; top: {{ $table->pos_y }}%; background-color: {{ $statusColor }};"
+                                     style="left: {{ $table->pos_x }}%; top: {{ $table->pos_y }}%; background-color: {{ $statusColor }}; {{ ! $canManageLayout ? 'cursor: pointer;' : '' }}"
                                      @mousedown.stop="startDrag({{ $table->id }}, $event)"
                                      @touchstart.stop="startDrag({{ $table->id }}, $event)"
                                      @click.stop="handlePinClick({{ $table->id }})">
@@ -1288,7 +1342,7 @@
                                         <div class="text-[10px] font-semibold text-emerald-300 mt-0.5">
                                             Terisi: {{ $occupied }} / {{ $table->capacity }} (Sisa: {{ $remaining }})
                                         </div>
-                                        @if($mode === 'position')
+                                        @if($canManageLayout && $mode === 'position')
                                             <div class="mt-1 pt-1 border-t border-slate-700 flex items-center justify-between gap-2 pointer-events-auto">
                                                 <button type="button"
                                                         wire:click.stop="resetTablePosition({{ $table->id }})"
@@ -1306,7 +1360,7 @@
                 </div>
 
                 {{-- BAKI MEJA BELUM DIPETAKAN (MODE ATUR POSISI) --}}
-                @if($mode === 'position')
+                @if($canManageLayout && $mode === 'position')
                     <div class="tm-tray">
                         <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0 pr-2 border-r border-slate-200 dark:border-slate-700">
                             <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

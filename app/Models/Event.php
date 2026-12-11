@@ -11,6 +11,16 @@ class Event extends Model
 {
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+        'auto_welcome_wa' => 'boolean',
+    ];
+
+    public static function getDefaultWelcomeTemplate(): string
+    {
+        return "Selamat datang *{nama}* di acara *{acara}*!\nSilakan menuju *{meja}*.\n\nLihat e-tiket Anda: {link_tiket}\nTerima kasih atas kehadiran Anda.";
+    }
+
     public function guests(): HasMany
     {
         return $this->hasMany(Guest::class);

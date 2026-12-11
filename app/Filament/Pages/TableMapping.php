@@ -56,12 +56,18 @@ class TableMapping extends Page
 
     public static function canAccess(): bool
     {
+        return auth()->check() && in_array(auth()->user()->role, ['admin', 'register'], true);
+    }
+
+    public function canManageLayout(): bool
+    {
         return auth()->check() && auth()->user()->role === 'admin';
     }
 
     public function mount(): void
     {
-        $firstEvent = Event::where('is_active', true)->orderByDesc('id')->first();
+        $events = $this->getAccessibleActiveEvents();
+        $firstEvent = $events->first();
         if ($firstEvent) {
             $this->selectedEventId = $firstEvent->id;
         }
@@ -69,6 +75,9 @@ class TableMapping extends Page
 
     public function setEvent(int $eventId): void
     {
+        $user = auth()->user();
+        abort_unless($user && $user->canAccessEvent($eventId), 403, 'Anda tidak ditugaskan pada acara ini.');
+
         $this->selectedEventId = $eventId;
         $this->activeTableId = null;
         $this->selectedTableForPosition = null;
@@ -77,6 +86,10 @@ class TableMapping extends Page
 
     public function setMode(string $mode): void
     {
+        if ($mode === 'position') {
+            abort_unless($this->canManageLayout(), 403, 'Hanya Admin yang dapat mengubah tata letak meja.');
+        }
+
         if (in_array($mode, ['plotting', 'position'], true)) {
             $this->mode = $mode;
             if ($mode === 'position') {
@@ -94,12 +107,15 @@ class TableMapping extends Page
 
     public function selectTableForPosition(?int $tableId): void
     {
+        abort_unless($this->canManageLayout(), 403, 'Hanya Admin yang dapat mengubah tata letak meja.');
         $this->selectedTableForPosition = $tableId;
     }
 
     // Menyimpan koordinat persentase meja
     public function saveTablePosition(int $tableId, float $posX, float $posY): void
     {
+        abort_unless($this->canManageLayout(), 403, 'Hanya Admin yang dapat mengubah tata letak meja.');
+
         $table = Table::where('event_id', $this->selectedEventId)->find($tableId);
         if (! $table) {
             Notification::make()
@@ -131,6 +147,8 @@ class TableMapping extends Page
     // Mengangkat pin meja dari denah (reset koordinat)
     public function resetTablePosition(int $tableId): void
     {
+        abort_unless($this->canManageLayout(), 403, 'Hanya Admin yang dapat mengubah tata letak meja.');
+
         $table = Table::where('event_id', $this->selectedEventId)->find($tableId);
         if ($table) {
             $table->update([
@@ -167,6 +185,12 @@ class TableMapping extends Page
     // Menempatkan tamu ke meja aktif
     public function assignGuest(): void
     {
+        abort_unless(self::canAccess(), 403);
+        $user = auth()->user();
+        if ($this->selectedEventId) {
+            abort_unless($user && $user->canAccessEvent($this->selectedEventId), 403, 'Anda tidak ditugaskan pada acara ini.');
+        }
+
         if (! $this->activeTableId || ! $this->selectedGuestToAssign) {
             Notification::make()
                 ->title('Pilih Tamu')
@@ -227,6 +251,12 @@ class TableMapping extends Page
     // Mengeluarkan tamu dari meja aktif
     public function unassignGuest(int $guestId): void
     {
+        abort_unless(self::canAccess(), 403);
+        $user = auth()->user();
+        if ($this->selectedEventId) {
+            abort_unless($user && $user->canAccessEvent($this->selectedEventId), 403, 'Anda tidak ditugaskan pada acara ini.');
+        }
+
         $guest = Guest::where('event_id', $this->selectedEventId)
             ->where('table_id', $this->activeTableId)
             ->find($guestId);
@@ -242,9 +272,27 @@ class TableMapping extends Page
         }
     }
 
+    protected function getAccessibleActiveEvents()
+    {
+        $query = Event::where('is_active', true)->orderByDesc('id');
+        $user = auth()->user();
+
+        if ($user && $user->role === 'register') {
+            $assignedIds = $user->assignedEvents()->pluck('events.id')->all();
+            if (! empty($assignedIds)) {
+                $query->whereIn('id', $assignedIds);
+            }
+        }
+
+        return $query->get();
+    }
+
     public function getViewData(): array
     {
-        $activeEvents = Event::where('is_active', true)->orderBy('name')->get();
+        $activeEvents = $this->getAccessibleActiveEvents();
+        if ($this->selectedEventId && ! $activeEvents->contains('id', $this->selectedEventId)) {
+            $this->selectedEventId = $activeEvents->first()?->id;
+        }
         $currentEvent = $this->selectedEventId ? Event::find($this->selectedEventId) : null;
 
         // Detail 1: WAJIB eager load guests.attendance dan guests.tenant untuk mencegah N+1 Query
@@ -294,6 +342,7 @@ class TableMapping extends Page
             'tenants' => $tenants,
             'zones' => $zones,
             'settings' => $settings,
+            'canManageLayout' => $this->canManageLayout(),
         ];
     }
 }

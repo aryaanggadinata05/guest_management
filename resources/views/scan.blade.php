@@ -485,6 +485,11 @@
                     </svg>
                 </button>
 
+                {{-- Quick Navigation to Denah Meja for Admin & Register --}}
+                <a href="{{ url('/denah-meja') }}" class="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="Buka Denah & Plotting Meja">
+                    <span>Denah Meja</span>
+                </a>
+
                 {{-- ROLE-GATED ADMIN BUTTON: Only visible to 'admin' --}}
                 @if(auth()->user()->role === 'admin')
                     <a href="/" class="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm">
@@ -1006,8 +1011,6 @@
                         <span>Konfirmasi & Check-In</span>
                     </button>
                     <button type="button" id="modal-undo-btn" onclick="openCancelFromModal()" class="cancel-undo-btn-outline hidden">
-                        Batalkan Check-In
-                    </button>
                         Batalkan Check-In
                     </button>
                     <button type="button" onclick="closeModal()" class="w-1/4 py-3 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition">

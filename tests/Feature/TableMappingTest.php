@@ -42,13 +42,14 @@ class TableMappingTest extends TestCase
         $response->assertRedirect('/');
     }
 
-    public function test_register_petugas_cannot_access_table_mapping_page(): void
+    public function test_register_petugas_can_access_table_mapping_page_with_locked_layout(): void
     {
         $petugas = User::factory()->create(['role' => 'register', 'is_active' => true]);
 
         $response = $this->actingAs($petugas)->get('/denah-meja');
 
-        $response->assertRedirect('/scan');
+        $response->assertOk()
+            ->assertSee('Mode Plotting Tamu');
     }
 
     public function test_admin_can_save_table_position(): void

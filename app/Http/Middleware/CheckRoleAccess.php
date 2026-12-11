@@ -27,10 +27,10 @@ class CheckRoleAccess
 
             $role = auth()->user()->role;
 
-            // 1. Jika Petugas Scanner mencoba mengakses Filament (/admin atau URL apa pun di bawah panel)
+            // 1. Jika Petugas Scanner mencoba mengakses Filament (/admin atau URL apa pun selain /scan & /denah-meja)
             if ($role === 'register') {
-                // Kecuali mereka memang sudah di halaman /scan, kita tendang ke /scan
-                if (! $request->is('scan*') && ! $request->is('livewire*')) {
+                // Izinkan akses ke /scan, /denah-meja, dan Livewire internal
+                if (! $request->is('scan*') && ! $request->is('denah-meja*') && ! $request->is('livewire*')) {
                     return redirect('/scan');
                 }
             }
