@@ -7,12 +7,14 @@ use App\Filament\Resources\GuestResource\Pages;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Setting;
+use App\Services\CheckInCancellationService;
 use App\Services\MultiSheetExcelService;
 use App\Services\WhatsAppService;
 use Filament\Forms;
 use Filament\Forms\Components\Actions\Action as FormAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
@@ -28,6 +30,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -53,6 +56,18 @@ class GuestResource extends Resource
     protected static ?string $modelLabel = 'Tamu';
 
     protected static ?string $pluralModelLabel = 'Daftar Tamu';
+
+    public static function resolveRecordRouteBinding(int|string $key): ?Model
+    {
+        $query = static::getEloquentQuery();
+        $record = (clone $query)->where('qr_code', $key)->first();
+
+        if (! $record && ctype_digit((string) $key)) {
+            return (clone $query)->whereNull('qr_code')->where('id', (int) $key)->first();
+        }
+
+        return $record;
+    }
 
     public static function form(Form $form): Form
     {
@@ -100,6 +115,13 @@ class GuestResource extends Resource
                         ->default(2)
                         ->required(),
                 ]),
+
+                Forms\Components\Textarea::make('notes')
+                    ->label('Catatan / Keterangan')
+                    ->rows(2)
+                    ->placeholder('Misal: Istri, Rekan Kerja, VIP Tamu...')
+                    ->columnSpanFull()
+                    ->nullable(),
 
                 Select::make('table_id')
                     ->label('Plot Nomor Meja')
@@ -251,16 +273,34 @@ class GuestResource extends Resource
                     }),
             ])
             ->columns([
-                TextColumn::make('name')->searchable()->label('Nama Tamu'),
-                TextColumn::make('phone')->label('Nomor Handphone')->copyable(),
+                TextColumn::make('name')
+                    ->searchable()
+                    ->label('Nama Tamu')
+                    ->description(fn (Guest $record): ?string => $record->isCompanion()
+                        ? '↳ Pendamping dari: '.($record->parentGuest?->name ?? '-')
+                        : null),
+                TextColumn::make('phone')
+                    ->label('Nomor Handphone')
+                    ->placeholder('-')
+                    ->copyable(),
+                TextColumn::make('gender')
+                    ->label('Jenis Kelamin')
+                    ->formatStateUsing(fn (?string $state, Guest $record): string => $record->getGenderLabel())
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('notes')
+                    ->label('Keterangan')
+                    ->placeholder('-')
+                    ->limit(30)
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('event.name')->label('Acara'),
                 TextColumn::make('tenant.name')
                     ->label('Pengundang')
                     ->visible(fn () => auth()->user()->role === 'admin'),
                 TextColumn::make('qr_code')
                     ->label('QR Code (UUID)')
-                    ->copyable()
-                    ->limit(10),
+                    ->state(fn (Guest $record): string => $record->isCompanion() ? 'Mengikuti QR Induk' : (string) $record->qr_code)
+                    ->formatStateUsing(fn (string $state, Guest $record): string => $record->isCompanion() ? '🔗 Mengikuti QR Induk' : Str::limit($state, 10))
+                    ->copyable(fn (Guest $record): bool => ! $record->isCompanion()),
 
                 TextColumn::make('adult_pax')
                     ->label('Rencana Dewasa')
@@ -414,6 +454,21 @@ class GuestResource extends Resource
                         false: fn (Builder $query): Builder => $query->whereNull('table_id'),
                         blank: fn (Builder $query): Builder => $query,
                     ),
+
+                SelectFilter::make('guest_type')
+                    ->label('Jenis Tamu')
+                    ->placeholder('Semua')
+                    ->options([
+                        'primary' => 'Tamu Utama',
+                        'companion' => 'Tamu Pendamping',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'primary' => $query->whereNull('parent_guest_id'),
+                            'companion' => $query->whereNotNull('parent_guest_id'),
+                            default => $query,
+                        };
+                    }),
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
@@ -432,19 +487,26 @@ class GuestResource extends Resource
                     ->modalSubmitAction(false) // Hilangkan tombol "Submit" di modal
                     ->modalCancelActionLabel('Tutup') // Ganti tombol "Cancel" menjadi "Tutup"
                     ->modalContent(function (Guest $record) {
+                        $effectiveQr = $record->getEffectiveQrCode();
+
                         // Generate SVG untuk ditampilkan langsung di layar browser (tajam di ukuran berapapun)
-                        $qrCodeSvg = QrCode::format('svg')
-                            ->size(250)
-                            ->margin(2)
-                            ->generate($record->qr_code);
+                        $qrCodeSvg = $effectiveQr
+                            ? QrCode::format('svg')
+                                ->size(250)
+                                ->margin(2)
+                                ->generate($effectiveQr)
+                            : '';
 
                         return view('filament.components.qr-preview', [
                             'qrCodeSvg' => (string) $qrCodeSvg,
                             'guestName' => $record->name,
                             'tenantName' => $record->tenant?->name ?? 'Tanpa Pengundang',
+                            'companionNote' => $record->isCompanion()
+                                ? 'QR Code Bersama (Induk: '.($record->parentGuest?->name ?? '-').')'
+                                : null,
                         ]);
                     })
-                    ->visible(fn (Guest $record) => auth()->user()->role === 'admin' || $record->event->is_active),
+                    ->visible(fn (Guest $record) => filled($record->getEffectiveQrCode()) && (auth()->user()->role === 'admin' || $record->event->is_active)),
 
                 // PERBAIKAN: Tombol Download Menggunakan Format PNG agar terbaca di semua HP
                 Action::make('download_qr')
@@ -465,7 +527,7 @@ class GuestResource extends Resource
                             echo $qrCodeImage;
                         }, 'QR-'.Str::slug($record->name).'.png');
                     })
-                    ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active),
+                    ->visible(fn (Guest $record) => ! $record->isCompanion() && auth()->user()->role === 'admin' && $record->event->is_active),
 
                 Tables\Actions\ActionGroup::make([
                     Action::make('send_wa_me')
@@ -519,7 +581,7 @@ class GuestResource extends Resource
 
                             return redirect()->away($waUrl);
                         })
-                        ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active),
+                        ->visible(fn (Guest $record) => ! $record->isCompanion() && auth()->user()->role === 'admin' && $record->event->is_active),
 
                     Action::make('send_wa_gateway')
                         ->label('Kirim Gateway')
@@ -545,13 +607,64 @@ class GuestResource extends Resource
                                     ->send();
                             }
                         })
-                        ->visible(fn (Guest $record) => auth()->user()->role === 'admin' && $record->event->is_active && filled(Setting::get()->wa_gateway_api_key)),
+                        ->visible(fn (Guest $record) => ! $record->isCompanion() && auth()->user()->role === 'admin' && $record->event->is_active && filled(Setting::get()->wa_gateway_api_key)),
                 ])
                     ->label('Kirim')
                     ->icon('heroicon-o-paper-airplane')
                     ->color('info')
                     ->tooltip('Kirim')
                     ->dropdownPlacement('bottom-end'),
+
+                Action::make('cancel_checkin')
+                    ->label('Batalkan Check-In')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->iconButton()
+                    ->color('danger')
+                    ->tooltip('Batalkan Check-In')
+                    ->modalHeading(fn (Guest $record): string => "Batalkan Check-In: {$record->name}")
+                    ->modalDescription(function (Guest $record): string {
+                        if ($record->isCompanion()) {
+                            return 'Baris pendamping ini akan dihapus dan kuota kursinya dikembalikan ke '.($record->parentGuest?->name ?? 'Tamu Utama').'.';
+                        }
+
+                        if ($record->companions()->exists()) {
+                            return 'Tamu utama ini memiliki tamu pendamping yang sudah tercatat. Pilih cakupan pembatalan di bawah ini.';
+                        }
+
+                        return "Status kehadiran {$record->name} akan dikembalikan menjadi Belum Hadir.";
+                    })
+                    ->form(fn (Guest $record): array => (! $record->isCompanion() && $record->companions()->exists())
+                        ? [
+                            Radio::make('mode')
+                                ->label('Pilihan Pembatalan')
+                                ->options([
+                                    'with_companions' => 'Opsi A: Batalkan Semua (Tamu Utama + Seluruh Pendamping)',
+                                    'single' => 'Opsi B: Batalkan Tamu Utama Saja (Pendamping Tetap Hadir)',
+                                ])
+                                ->default('with_companions')
+                                ->required(),
+                        ]
+                        : [])
+                    ->requiresConfirmation()
+                    ->modalSubmitActionLabel('Ya, Batalkan Check-In')
+                    ->action(function (Guest $record, array $data, CheckInCancellationService $service): void {
+                        $result = $service->cancel($record, auth()->user(), $data['mode'] ?? 'single');
+
+                        if ($result['success']) {
+                            Notification::make()
+                                ->success()
+                                ->title('Check-In Dibatalkan')
+                                ->body($result['message'])
+                                ->send();
+                        } else {
+                            Notification::make()
+                                ->danger()
+                                ->title('Gagal Membatalkan Check-In')
+                                ->body($result['message'])
+                                ->send();
+                        }
+                    })
+                    ->visible(fn (Guest $record): bool => ($record->attendance !== null || $record->is_attended) && in_array(auth()->user()?->role, ['admin', 'register'], true)),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

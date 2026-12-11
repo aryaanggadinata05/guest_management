@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Imports\GuestImporter;
 use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\Event;
@@ -9,6 +10,7 @@ use App\Models\Guest;
 use App\Models\Setting;
 use App\Models\Table;
 use App\Models\User;
+use App\Services\CheckInCancellationService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -84,7 +86,7 @@ class ScanController extends Controller
             ->selectRaw('COALESCE(SUM(attendances.adult_count), 0) as adults, COALESCE(SUM(attendances.child_count), 0) as children')
             ->first();
 
-        $recentAttendances = Attendance::with(['guest.tenant', 'guest.table'])
+        $recentAttendances = Attendance::with(['guest.tenant', 'guest.table', 'guest.companions'])
             ->whereHas('guest', function ($q) use ($eventId) {
                 $q->where('event_id', $eventId);
             })
@@ -97,12 +99,16 @@ class ScanController extends Controller
 
                 return [
                     'id' => $att->id,
+                    'guest_id' => $guest?->id,
                     'guest_name' => $guest?->name ?? 'Tamu',
                     'tenant_name' => $guest?->tenant?->name ?? 'Tanpa Pengundang',
                     'job_type' => $guest?->job_type,
                     'table_name' => $guest?->table?->name ?? 'Tanpa Meja',
                     'adult_count' => (int) $att->adult_count,
                     'child_count' => (int) $att->child_count,
+                    'is_companion' => (bool) $guest?->isCompanion(),
+                    'has_companions' => $guest ? $guest->companions->isNotEmpty() : false,
+                    'companions_count' => $guest ? $guest->companions->count() : 0,
                     'scanned_time' => $att->scanned_at ? Carbon::parse($att->scanned_at)->format('H:i').' WIB' : '-',
                 ];
             });
@@ -194,7 +200,7 @@ class ScanController extends Controller
             'qr_code' => ['required', 'string'],
         ]);
 
-        $guest = Guest::with(['tenant', 'event', 'attendance', 'table'])
+        $guest = Guest::with(['tenant', 'event', 'attendance', 'table', 'parentGuest', 'companions.attendance'])
             ->where('qr_code', $request->qr_code)
             ->first();
 
@@ -248,11 +254,35 @@ class ScanController extends Controller
                 ];
             });
 
+        $plannedTotal = (int) $guest->adult_pax + (int) $guest->child_pax;
+        $attendedTotal = ($guest->is_attended && $guest->attendance)
+            ? ((int) $guest->attendance->adult_count + (int) $guest->attendance->child_count)
+            : 0;
+        $remainingQuota = max(0, $plannedTotal - $attendedTotal);
+
+        $companionsSummary = $guest->companions->map(fn (Guest $companion): array => [
+            'id' => $companion->id,
+            'name' => $companion->name,
+            'attended_adults' => (int) ($companion->attendance?->adult_count ?? $companion->adult_pax ?? 1),
+            'attended_children' => (int) ($companion->attendance?->child_count ?? $companion->child_pax ?? 0),
+            'checked_in_at' => $companion->attendance?->scanned_at
+                ? Carbon::parse($companion->attendance->scanned_at)->format('H:i').' WIB'
+                : '-',
+        ])->values();
+
         return response()->json([
             'success' => true,
             'guest' => $guest,
             'attendance' => $guest->attendance,
             'already_attended' => (bool) $guest->is_attended,
+            'is_companion' => $guest->isCompanion(),
+            'can_cancel_checkin' => in_array($user->role, ['admin', 'register'], true),
+            'companions' => $companionsSummary,
+            'quota_summary' => [
+                'planned_total' => $plannedTotal,
+                'attended_total' => $attendedTotal,
+                'remaining_quota' => $remainingQuota,
+            ],
             'tables' => $tables,
         ]);
     }
@@ -269,23 +299,148 @@ class ScanController extends Controller
             'adult_count' => ['required', 'integer', 'min:1', 'max:50'],
             'child_count' => ['required', 'integer', 'min:0', 'max:50'],
             'table_id' => ['nullable', 'integer', 'exists:tables,id'],
+            'companion_name' => ['nullable', 'string', 'max:255'],
+            'companion_phone' => ['nullable', 'string', 'max:30'],
+            'companion_gender' => ['nullable', 'string', 'max:20'],
+            'companion_note' => ['nullable', 'string', 'max:255'],
+            'split_mode' => ['nullable', 'string', 'in:companion,increment_parent'],
         ]);
 
         /** @var User $user */
         $user = auth()->user();
 
         return DB::transaction(function () use ($validated, $user) {
-            $guest = Guest::with('event')->lockForUpdate()->findOrFail($validated['guest_id']);
+            $guest = Guest::with(['event', 'attendance'])->lockForUpdate()->findOrFail($validated['guest_id']);
 
             if (! $this->userCanAccessEvent($user, (int) $guest->event_id)) {
                 return $this->unauthorizedEventResponse();
+            }
+
+            $companionName = isset($validated['companion_name']) ? trim((string) $validated['companion_name']) : '';
+            $companionPhone = isset($validated['companion_phone']) && trim((string) $validated['companion_phone']) !== ''
+                ? trim((string) $validated['companion_phone'])
+                : null;
+            $companionGender = GuestImporter::normalizeGender($validated['companion_gender'] ?? null);
+            $companionNote = isset($validated['companion_note']) && trim((string) $validated['companion_note']) !== ''
+                ? trim((string) $validated['companion_note'])
+                : null;
+            $splitMode = $validated['split_mode'] ?? null;
+
+            // Skenario 2: Tamu Utama sudah check-in sebagian & ada aksi susulan (Check-In Pendamping / Tambah +1 Kehadiran)
+            if ($guest->is_attended && $splitMode !== null) {
+                $plannedTotal = (int) $guest->adult_pax + (int) $guest->child_pax;
+                $attendedTotal = $guest->attendance
+                    ? ((int) $guest->attendance->adult_count + (int) $guest->attendance->child_count)
+                    : 0;
+                $remainingQuota = max(0, $plannedTotal - $attendedTotal);
+
+                if ($remainingQuota < 1) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Kuota undangan sudah penuh ({$attendedTotal}/{$plannedTotal} kursi terpakai).",
+                    ], 422);
+                }
+
+                if ($splitMode === 'companion') {
+                    if ($companionName === '') {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Nama pendamping wajib diisi untuk mencatat baris pendamping.',
+                        ], 422);
+                    }
+
+                    $this->decrementParentPlannedPax($guest);
+
+                    $companion = Guest::create([
+                        'parent_guest_id' => $guest->id,
+                        'event_id' => $guest->event_id,
+                        'tenant_id' => $guest->tenant_id,
+                        'table_id' => $guest->table_id,
+                        'name' => $companionName,
+                        'phone' => $companionPhone,
+                        'gender' => $companionGender,
+                        'notes' => $companionNote,
+                        'adult_pax' => 1,
+                        'child_pax' => 0,
+                        'qr_code' => null,
+                        'is_attended' => true,
+                        'wa_sent_at' => null,
+                    ]);
+
+                    Attendance::create([
+                        'guest_id' => $companion->id,
+                        'user_id' => auth()->id(),
+                        'adult_count' => 1,
+                        'child_count' => 0,
+                        'scanned_at' => now(),
+                    ]);
+
+                    ActivityLog::record(
+                        'check_in',
+                        "Check-in pendamping {$companion->name} (Induk: {$guest->name})",
+                        $companion,
+                        [
+                            'event_id' => $guest->event_id,
+                            'parent_guest_id' => $guest->id,
+                            'table_id' => $guest->table_id,
+                        ]
+                    );
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => "Pendamping {$companion->name} berhasil check-in (1 kursi dipindahkan dari {$guest->name})!",
+                    ]);
+                }
+
+                // Opsi B: Tambah +1 kehadiran ke Tamu Utama tanpa nama baru
+                $newAdultCount = ($guest->attendance ? (int) $guest->attendance->adult_count : 0) + 1;
+                $newChildCount = $guest->attendance ? (int) $guest->attendance->child_count : 0;
+
+                Attendance::updateOrCreate(
+                    ['guest_id' => $guest->id],
+                    [
+                        'user_id' => auth()->id(),
+                        'adult_count' => $newAdultCount,
+                        'child_count' => $newChildCount,
+                        'scanned_at' => now(),
+                    ]
+                );
+
+                ActivityLog::record(
+                    'check_in',
+                    "Tambah +1 kehadiran tamu utama {$guest->name} (Total: {$newAdultCount} Dewasa, {$newChildCount} Anak)",
+                    $guest,
+                    [
+                        'event_id' => $guest->event_id,
+                        'adult_count' => $newAdultCount,
+                        'child_count' => $newChildCount,
+                    ]
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Kehadiran {$guest->name} ditambah +1 menjadi {$newAdultCount} Dewasa!",
+                ]);
             }
 
             $adults = (int) $validated['adult_count'];
             $children = (int) $validated['child_count'];
             $totalSeats = $adults + $children;
 
-            // Validasi Kapasitas Meja
+            // Skenario 1: Check-in awal sambil memecah 1 nama pendamping
+            $shouldCreateCompanionOnFirstCheckIn = ! $guest->is_attended && $companionName !== '';
+            if ($shouldCreateCompanionOnFirstCheckIn) {
+                $plannedTotal = (int) $guest->adult_pax + (int) $guest->child_pax;
+                if ($plannedTotal < 2) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Kuota undangan hanya {$plannedTotal} orang, tidak dapat memecah nama pendamping.",
+                    ], 422);
+                }
+            }
+
+            // Validasi Kapasitas Meja (total kursi induk + pendamping jika dipecah tetap $totalSeats, atau max($totalSeats, 2) jika input 1)
+            $seatNeedForTableCheck = $shouldCreateCompanionOnFirstCheckIn ? max($totalSeats, 2) : $totalSeats;
             if (! empty($validated['table_id'])) {
                 $table = Table::with(['guests.attendance'])->lockForUpdate()->find($validated['table_id']);
 
@@ -307,13 +462,26 @@ class ScanController extends Controller
 
                     $availableSeats = $table->capacity - ($attendedSeats + $unattendedSeats);
 
-                    if ($totalSeats > $availableSeats) {
+                    if ($seatNeedForTableCheck > $availableSeats) {
                         return response()->json([
                             'success' => false,
-                            'message' => "Kapasitas meja {$table->name} tidak cukup! Tersisa {$availableSeats} kursi, namun rombongan berjumlah {$totalSeats} orang.",
+                            'message' => "Kapasitas meja {$table->name} tidak cukup! Tersisa {$availableSeats} kursi, namun rombongan berjumlah {$seatNeedForTableCheck} orang.",
                         ]);
                     }
                 }
+            }
+
+            $mainAdults = $adults;
+            $mainChildren = $children;
+            if ($shouldCreateCompanionOnFirstCheckIn) {
+                if ($totalSeats >= 2) {
+                    if ($mainAdults > 1) {
+                        $mainAdults--;
+                    } elseif ($mainChildren > 0) {
+                        $mainChildren--;
+                    }
+                }
+                $this->decrementParentPlannedPax($guest);
             }
 
             // 1. Update profil & alokasi meja tamu
@@ -331,70 +499,127 @@ class ScanController extends Controller
                 ['guest_id' => $guest->id],
                 [
                     'user_id' => auth()->id(),
-                    'adult_count' => $adults,
-                    'child_count' => $children,
+                    'adult_count' => $mainAdults,
+                    'child_count' => $mainChildren,
                     'scanned_at' => now(),
                 ]
             );
 
             ActivityLog::record(
                 'check_in',
-                "Check-in tamu {$guest->name} ({$adults} Dewasa, {$children} Anak)",
+                "Check-in tamu {$guest->name} ({$mainAdults} Dewasa, {$mainChildren} Anak)",
                 $guest,
                 [
                     'event_id' => $guest->event_id,
                     'table_id' => $guest->table_id,
-                    'adult_count' => $adults,
-                    'child_count' => $children,
+                    'adult_count' => $mainAdults,
+                    'child_count' => $mainChildren,
                 ]
             );
 
+            if ($shouldCreateCompanionOnFirstCheckIn) {
+                $companion = Guest::create([
+                    'parent_guest_id' => $guest->id,
+                    'event_id' => $guest->event_id,
+                    'tenant_id' => $guest->tenant_id,
+                    'table_id' => $guest->table_id,
+                    'name' => $companionName,
+                    'phone' => $companionPhone,
+                    'gender' => $companionGender,
+                    'notes' => $companionNote,
+                    'adult_pax' => 1,
+                    'child_pax' => 0,
+                    'qr_code' => null,
+                    'is_attended' => true,
+                    'wa_sent_at' => null,
+                ]);
+
+                Attendance::create([
+                    'guest_id' => $companion->id,
+                    'user_id' => auth()->id(),
+                    'adult_count' => 1,
+                    'child_count' => 0,
+                    'scanned_at' => now(),
+                ]);
+
+                ActivityLog::record(
+                    'check_in',
+                    "Check-in pendamping {$companion->name} (Induk: {$guest->name})",
+                    $companion,
+                    [
+                        'event_id' => $guest->event_id,
+                        'parent_guest_id' => $guest->id,
+                        'table_id' => $guest->table_id,
+                    ]
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Kehadiran {$guest->name} & pendamping {$companion->name} berhasil dikonfirmasi!",
+                ]);
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => "Kehadiran {$guest->name} berhasil dikonfirmasi ({$adults} Dewasa, {$children} Anak)!",
+                'message' => "Kehadiran {$guest->name} berhasil dikonfirmasi ({$mainAdults} Dewasa, {$mainChildren} Anak)!",
             ]);
         });
     }
 
-    // Batalkan status check-in tamu (Undo Check-In)
-    public function undoCheckIn(Request $request): JsonResponse
+    protected function decrementParentPlannedPax(Guest $parentGuest): void
     {
-        $validated = $request->validate([
-            'guest_id' => ['required', 'integer', 'exists:guests,id'],
-        ]);
+        if ($parentGuest->adult_pax > 1 || ($parentGuest->adult_pax >= 1 && $parentGuest->child_pax === 0)) {
+            $parentGuest->update([
+                'adult_pax' => max(1, (int) $parentGuest->adult_pax - 1),
+            ]);
+        } elseif ($parentGuest->child_pax > 0) {
+            $parentGuest->update([
+                'child_pax' => max(0, (int) $parentGuest->child_pax - 1),
+            ]);
+        }
+    }
 
+    // Batalkan status check-in tamu (Undo Check-In)
+    public function undoCheckIn(Request $request, CheckInCancellationService $cancellationService): JsonResponse
+    {
+        return $this->cancelCheckIn($request, $cancellationService);
+    }
+
+    // Batalkan status check-in tamu (Induk / Pendamping) beserta Auto-Restore Kuota
+    public function cancelCheckIn(Request $request, CheckInCancellationService $cancellationService): JsonResponse
+    {
         /** @var User $user */
         $user = auth()->user();
+        if (! in_array($user->role, ['admin', 'register'], true)) {
+            abort(403, 'Role Anda tidak memiliki izin untuk membatalkan check-in.');
+        }
 
-        return DB::transaction(function () use ($validated, $user) {
-            $guest = Guest::lockForUpdate()->findOrFail($validated['guest_id']);
+        $validated = $request->validate([
+            'guest_id' => ['required', 'integer', 'exists:guests,id'],
+            'mode' => ['nullable', 'string', 'in:single,with_companions'],
+        ]);
 
-            if (! $this->userCanAccessEvent($user, (int) $guest->event_id)) {
-                return $this->unauthorizedEventResponse();
-            }
+        $guest = Guest::findOrFail($validated['guest_id']);
 
-            if (! $guest->is_attended) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Tamu {$guest->name} belum berstatus check-in.",
-                ], 422);
-            }
+        if (! $this->userCanAccessEvent($user, (int) $guest->event_id)) {
+            return $this->unauthorizedEventResponse();
+        }
 
-            Attendance::where('guest_id', $guest->id)->delete();
-            $guest->update(['is_attended' => false]);
+        $result = $cancellationService->cancel(
+            $guest,
+            $user,
+            $validated['mode'] ?? 'single'
+        );
 
-            ActivityLog::record(
-                'undo_check_in',
-                "Membatalkan check-in tamu {$guest->name}",
-                $guest,
-                ['event_id' => $guest->event_id]
-            );
+        if (! $result['success']) {
+            return response()->json($result, 422);
+        }
 
-            return response()->json([
-                'success' => true,
-                'message' => "Status check-in {$guest->name} berhasil dibatalkan.",
-            ]);
-        });
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'stats' => $this->buildStatsPayload((int) $guest->event_id),
+        ]);
     }
 
     // Pencarian Manual Cepat (Nama / No HP)
@@ -416,7 +641,7 @@ class ScanController extends Controller
             return $this->unauthorizedEventResponse();
         }
 
-        $guests = Guest::with(['tenant'])
+        $guests = Guest::with(['tenant', 'parentGuest'])
             ->where('event_id', $eventId)
             ->where(function ($q) use ($keyword) {
                 $cleanPhone = preg_replace('/[^0-9]/', '', $keyword);
@@ -458,6 +683,7 @@ class ScanController extends Controller
         $event = Event::findOrFail($eventId);
 
         $guestCountsByTenant = Guest::where('event_id', $eventId)
+            ->whereNull('parent_guest_id')
             ->whereNotNull('tenant_id')
             ->selectRaw('tenant_id, COUNT(*) as total')
             ->groupBy('tenant_id')
@@ -493,10 +719,40 @@ class ScanController extends Controller
                 ];
             });
 
+        $parentGuests = Guest::with(['tenant', 'table', 'attendance'])
+            ->where('event_id', $eventId)
+            ->whereNull('parent_guest_id')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Guest $g): ?array {
+                $planned = (int) $g->adult_pax + (int) $g->child_pax;
+                $attended = ($g->is_attended && $g->attendance)
+                    ? ((int) $g->attendance->adult_count + (int) $g->attendance->child_count)
+                    : 0;
+                $remainingQuota = max(0, $planned - $attended);
+
+                if ($remainingQuota < 1) {
+                    return null;
+                }
+
+                return [
+                    'id' => $g->id,
+                    'name' => $g->name,
+                    'table_id' => $g->table_id,
+                    'table_name' => $g->table?->name ?? 'Tanpa Meja',
+                    'tenant_id' => $g->tenant_id,
+                    'tenant_name' => $g->tenant?->name ?? 'Tanpa Pengundang',
+                    'remaining_quota' => $remainingQuota,
+                ];
+            })
+            ->filter()
+            ->values();
+
         return response()->json([
             'success' => true,
             'tenants' => $tenants,
             'tables' => $tables,
+            'parent_guests' => $parentGuests,
         ]);
     }
 
@@ -505,8 +761,13 @@ class ScanController extends Controller
     {
         $validated = $request->validate([
             'event_id' => ['required', 'integer', 'exists:events,id'],
+            'walkin_mode' => ['nullable', 'string', 'in:new,companion'],
+            'parent_guest_id' => ['nullable', 'integer', 'exists:guests,id'],
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'companion_phone' => ['nullable', 'string', 'max:30'],
+            'companion_gender' => ['nullable', 'string', 'max:20'],
+            'companion_note' => ['nullable', 'string', 'max:255'],
             'tenant_id' => ['nullable', 'integer', 'exists:tenants,id'],
             'adult_count' => ['required', 'integer', 'min:1', 'max:50'],
             'child_count' => ['required', 'integer', 'min:0', 'max:50'],
@@ -528,6 +789,103 @@ class ScanController extends Controller
                     'success' => false,
                     'message' => 'Acara ini sudah tidak aktif.',
                 ], 422);
+            }
+
+            if (($validated['walkin_mode'] ?? 'new') === 'companion') {
+                if (empty($validated['parent_guest_id'])) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Pilih Tamu Utama terlebih dahulu untuk mode pendamping.',
+                    ], 422);
+                }
+
+                $parentGuest = Guest::with(['attendance', 'tenant', 'table'])
+                    ->where('event_id', $eventId)
+                    ->whereNull('parent_guest_id')
+                    ->lockForUpdate()
+                    ->find($validated['parent_guest_id']);
+
+                if (! $parentGuest) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Tamu Utama tidak ditemukan pada acara ini.',
+                    ], 422);
+                }
+
+                $planned = (int) $parentGuest->adult_pax + (int) $parentGuest->child_pax;
+                $attended = ($parentGuest->is_attended && $parentGuest->attendance)
+                    ? ((int) $parentGuest->attendance->adult_count + (int) $parentGuest->attendance->child_count)
+                    : 0;
+                $remainingQuota = max(0, $planned - $attended);
+
+                if ($remainingQuota < 1) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Kuota undangan {$parentGuest->name} sudah penuh ({$attended}/{$planned} kursi terpakai).",
+                    ], 422);
+                }
+
+                $this->decrementParentPlannedPax($parentGuest);
+
+                $companionPhone = isset($validated['companion_phone']) && trim((string) $validated['companion_phone']) !== ''
+                    ? trim((string) $validated['companion_phone'])
+                    : (isset($validated['phone']) && trim((string) $validated['phone']) !== '' ? trim((string) $validated['phone']) : null);
+                $companionGender = GuestImporter::normalizeGender($validated['companion_gender'] ?? null);
+                $companionNote = isset($validated['companion_note']) && trim((string) $validated['companion_note']) !== ''
+                    ? trim((string) $validated['companion_note'])
+                    : null;
+
+                $companion = Guest::create([
+                    'parent_guest_id' => $parentGuest->id,
+                    'event_id' => $eventId,
+                    'tenant_id' => $parentGuest->tenant_id,
+                    'table_id' => $parentGuest->table_id,
+                    'name' => $validated['name'],
+                    'phone' => $companionPhone,
+                    'gender' => $companionGender,
+                    'notes' => $companionNote,
+                    'adult_pax' => 1,
+                    'child_pax' => 0,
+                    'qr_code' => null,
+                    'is_attended' => true,
+                    'wa_sent_at' => null,
+                ]);
+
+                Attendance::create([
+                    'guest_id' => $companion->id,
+                    'user_id' => auth()->id(),
+                    'adult_count' => 1,
+                    'child_count' => 0,
+                    'scanned_at' => now(),
+                ]);
+
+                $companion->load(['tenant', 'table']);
+
+                ActivityLog::record(
+                    'walk_in',
+                    "Walk-In Pendamping {$companion->name} (Induk: {$parentGuest->name})",
+                    $companion,
+                    [
+                        'event_id' => $eventId,
+                        'parent_guest_id' => $parentGuest->id,
+                        'tenant_id' => $parentGuest->tenant_id,
+                        'table_id' => $parentGuest->table_id,
+                    ]
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Pendamping {$companion->name} berhasil didaftarkan untuk {$parentGuest->name}!",
+                    'guest' => [
+                        'id' => $companion->id,
+                        'name' => $companion->name,
+                        'phone' => $companion->phone,
+                        'qr_code' => $parentGuest->qr_code,
+                        'tenant_name' => $companion->tenant?->name ?? 'Tanpa Pengundang',
+                        'table_name' => $companion->table?->name ?? 'Tanpa Meja',
+                    ],
+                    'stats' => $this->buildStatsPayload($eventId),
+                ]);
             }
 
             $adults = (int) $validated['adult_count'];
@@ -553,6 +911,7 @@ class ScanController extends Controller
                 $quota = (int) $eventTenant->quota;
                 $currentGuestCount = Guest::where('event_id', $eventId)
                     ->where('tenant_id', $tenantId)
+                    ->whereNull('parent_guest_id')
                     ->lockForUpdate()
                     ->count();
 

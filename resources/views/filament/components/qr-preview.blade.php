@@ -5,6 +5,11 @@
     </div>
     
     <div>
+        @if(! empty($companionNote))
+            <p class="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">
+                {{ $companionNote }}
+            </p>
+        @endif
         <p class="text-sm font-semibold text-gray-900 dark:text-white">
             Pengundang: <span class="text-primary-600">{{ $tenantName }}</span>
         </p>

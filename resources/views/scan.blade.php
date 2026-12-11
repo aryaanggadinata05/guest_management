@@ -210,6 +210,215 @@
         .walkin-toast.is-visible {
             display: flex;
         }
+        .companion-split-box {
+            padding: 0.75rem 0.9rem;
+            border-radius: 0.75rem;
+            border: 1px dashed #93c5fd;
+            background-color: #eff6ff;
+            color: #1e3a8a;
+        }
+        html.dark .companion-split-box {
+            border-color: #1d4ed8;
+            background-color: rgba(30, 58, 138, 0.25);
+            color: #dbeafe;
+        }
+        .companion-partial-box {
+            padding: 0.85rem 0.95rem;
+            border-radius: 0.85rem;
+            border: 1px solid #f59e0b;
+            background-color: #fffbeb;
+            color: #92400e;
+        }
+        html.dark .companion-partial-box {
+            border-color: #b45309;
+            background-color: rgba(120, 53, 15, 0.35);
+            color: #fef3c7;
+        }
+        .companion-quota-full-note {
+            padding: 0.7rem 0.9rem;
+            border-radius: 0.75rem;
+            border: 1px solid #fca5a5;
+            background-color: #fef2f2;
+            color: #991b1b;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        html.dark .companion-quota-full-note {
+            border-color: #991b1b;
+            background-color: rgba(127, 29, 29, 0.45);
+            color: #fecaca;
+        }
+        .companion-btn-primary {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-radius: 0.65rem;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            transition: background-color 0.15s ease;
+        }
+        .companion-btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        .companion-btn-secondary {
+            background-color: #e2e8f0;
+            color: #1e293b;
+            border-radius: 0.65rem;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            transition: background-color 0.15s ease;
+        }
+        html.dark .companion-btn-secondary {
+            background-color: #334155;
+            color: #f1f5f9;
+        }
+        .walkin-mode-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.45rem;
+            padding: 0.3rem;
+            border-radius: 0.75rem;
+            background-color: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 0.9rem;
+        }
+        html.dark .walkin-mode-tabs {
+            background-color: #0f172a;
+            border-color: #334155;
+        }
+        .walkin-mode-btn {
+            padding: 0.5rem 0.65rem;
+            border-radius: 0.55rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        html.dark .walkin-mode-btn {
+            color: #94a3b8;
+        }
+        .walkin-mode-btn.is-active {
+            background-color: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        html.dark .walkin-mode-btn.is-active {
+            background-color: #1e293b;
+            color: #ffffff;
+        }
+        .cancel-undo-btn-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.55rem 0.9rem;
+            border-radius: 0.75rem;
+            border: 1px solid #ef4444;
+            background-color: #fef2f2;
+            color: #b91c1c;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .cancel-undo-btn-outline:hover {
+            background-color: #fee2e2;
+        }
+        html.dark .cancel-undo-btn-outline {
+            border-color: #dc2626;
+            background-color: rgba(127, 29, 29, 0.35);
+            color: #fca5a5;
+        }
+        html.dark .cancel-undo-btn-outline:hover {
+            background-color: rgba(153, 27, 27, 0.55);
+        }
+        .cancel-feed-btn {
+            padding: 0.2rem 0.45rem;
+            border-radius: 0.4rem;
+            border: 1px solid #fca5a5;
+            background-color: #fef2f2;
+            color: #b91c1c;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        html.dark .cancel-feed-btn {
+            border-color: #991b1b;
+            background-color: rgba(127, 29, 29, 0.45);
+            color: #fca5a5;
+        }
+        .companion-list-card {
+            border-radius: 0.75rem;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            color: #1e293b;
+            padding: 0.75rem 0.9rem;
+        }
+        html.dark .companion-list-card {
+            border-color: #334155;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        .companion-list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding-top: 0.45rem;
+            margin-top: 0.45rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.75rem;
+        }
+        html.dark .companion-list-row {
+            border-top-color: #1e293b;
+        }
+        .cancel-confirm-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background-color: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .cancel-confirm-overlay.is-hidden {
+            display: none;
+        }
+        .cancel-confirm-card {
+            width: 100%;
+            max-width: 28rem;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            color: #0f172a;
+            padding: 1.25rem;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.3);
+        }
+        html.dark .cancel-confirm-card {
+            border-color: #334155;
+            background-color: #151e2e;
+            color: #f8fafc;
+        }
+        .cancel-radio-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: 0.65rem;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        html.dark .cancel-radio-option {
+            border-color: #334155;
+            background-color: #0f172a;
+        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen p-3 sm:p-5 md:p-6 transition-colors duration-200">
@@ -561,7 +770,25 @@
 
             <div id="wi-modal-alert" class="walkin-alert hidden"></div>
 
+            <div class="walkin-mode-tabs">
+                <button type="button" id="wi-tab-new" onclick="setWalkInMode('new')" class="walkin-mode-btn is-active">
+                    Tamu Walk-In Baru
+                </button>
+                <button type="button" id="wi-tab-companion" onclick="setWalkInMode('companion')" class="walkin-mode-btn">
+                    Pendamping Tamu Terdaftar
+                </button>
+            </div>
+
             <form id="walkin-form" onsubmit="submitWalkIn(event)" class="space-y-3.5">
+                <input type="hidden" id="wi-mode" value="new">
+
+                <div id="wi-parent-guest-group" class="hidden">
+                    <label for="wi-parent-guest-id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Tamu Utama (Sisa Kuota &ge; 1) <span class="text-red-500">*</span></label>
+                    <select id="wi-parent-guest-id" onchange="handleParentGuestSelect()" class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                        <option value="">-- Pilih Tamu Utama --</option>
+                    </select>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="wi-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Tamu <span class="text-red-500">*</span></label>
@@ -569,11 +796,26 @@
                     </div>
                     <div>
                         <label for="wi-phone" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nomor HP / WA (Opsional)</label>
-                        <input type="text" id="wi-phone" placeholder="0812xxxx..." class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                        <input type="tel" id="wi-phone" placeholder="08xxxxxxxxxx" class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
                     </div>
                 </div>
 
-                <div>
+                <div id="wi-companion-details" class="hidden space-y-3">
+                    <div>
+                        <label for="wi-companion-gender" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jenis Kelamin (Opsional)</label>
+                        <select id="wi-companion-gender" class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                            <option value="">-- Pilih (Opsional) --</option>
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="wi-companion-note" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Catatan / Keterangan (Opsional)</label>
+                        <input type="text" id="wi-companion-note" placeholder="Misal: Istri, Rekan Kerja, VIP Tamu..." class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="wi-tenant-group">
                     <label for="wi-tenant-id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kategori / Pengundang</label>
                     <select id="wi-tenant-id" class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
                         <option value="">Tanpa Pengundang (Walk-In Umum)</option>
@@ -687,6 +929,74 @@
                     </div>
                 </div>
 
+                {{-- Skenario 1: Pecah Nama Pendamping (Saat Belum Check-In & Kuota >= 2) --}}
+                <div id="modal-companion-box" class="companion-split-box hidden space-y-2">
+                    <div>
+                        <label for="modal-companion-name" class="block text-xs font-bold mb-1">Pecah Nama Pendamping (Opsional)</label>
+                        <input type="text" id="modal-companion-name" placeholder="Kosongkan jika hanya 1 nama" class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="modal-companion-phone" class="block text-[11px] font-bold mb-1">Nomor Handphone (Opsional)</label>
+                            <input type="tel" id="modal-companion-phone" placeholder="08xxxxxxxxxx" class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="modal-companion-gender" class="block text-[11px] font-bold mb-1">Jenis Kelamin (Opsional)</label>
+                            <select id="modal-companion-gender" class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                                <option value="">-- Pilih (Opsional) --</option>
+                                <option value="L">Laki-laki</option>
+                                <option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="modal-companion-note" class="block text-[11px] font-bold mb-1">Catatan / Keterangan Pendamping (Opsional)</label>
+                        <input type="text" id="modal-companion-note" placeholder="Misal: Istri, Rekan Kerja, VIP Tamu..." class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                    </div>
+                    <p class="text-[11px] opacity-85">Otomatis memindahkan 1 jatah kursi dari undangan ini ke baris laporan terpisah.</p>
+                </div>
+
+                {{-- Skenario 2: Tamu Utama Sudah Check-In Sebagian (Sisa Kuota >= 1) --}}
+                <div id="modal-partial-box" class="companion-partial-box hidden space-y-2.5">
+                    <div id="modal-partial-title" class="text-xs font-extrabold"></div>
+                    <div>
+                        <label for="modal-partial-companion-name" class="block text-xs font-bold mb-1">Nama Lengkap Pendamping</label>
+                        <input type="text" id="modal-partial-companion-name" placeholder="Isi nama pendamping yang menyusul..." class="input-surface w-full border rounded-xl p-2.5 text-xs font-semibold focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="modal-partial-companion-phone" class="block text-[11px] font-bold mb-1">Nomor Handphone (Opsional)</label>
+                            <input type="tel" id="modal-partial-companion-phone" placeholder="08xxxxxxxxxx" class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="modal-partial-companion-gender" class="block text-[11px] font-bold mb-1">Jenis Kelamin (Opsional)</label>
+                            <select id="modal-partial-companion-gender" class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                                <option value="">-- Pilih (Opsional) --</option>
+                                <option value="L">Laki-laki</option>
+                                <option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="modal-partial-companion-note" class="block text-[11px] font-bold mb-1">Catatan / Keterangan Pendamping (Opsional)</label>
+                        <input type="text" id="modal-partial-companion-note" placeholder="Misal: Istri, Rekan Kerja, VIP Tamu..." class="input-surface w-full border rounded-xl p-2 text-xs font-semibold focus:outline-none">
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="submitSplitAction('companion')" class="companion-btn-primary">
+                            Check-In Pendamping (1 Kursi)
+                        </button>
+                        <button type="button" onclick="submitSplitAction('increment_parent')" class="companion-btn-secondary">
+                            Tambah +1 Kehadiran ke Tamu Utama
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Peringatan Kuota Undangan Penuh --}}
+                <div id="modal-quota-full-note" class="companion-quota-full-note hidden"></div>
+
+                {{-- Daftar Pendamping Hadir (Jika Ada) --}}
+                <div id="modal-companions-list" class="companion-list-card hidden"></div>
+
                 {{-- Tombol Aksi --}}
                 <div class="flex flex-wrap gap-2 pt-2">
                     <button type="submit" class="flex-1 py-3 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md flex items-center justify-center gap-1.5" style="background-color: var(--brand-primary);">
@@ -695,7 +1005,9 @@
                         </svg>
                         <span>Konfirmasi & Check-In</span>
                     </button>
-                    <button type="button" id="modal-undo-btn" onclick="undoCheckIn()" class="hidden px-3.5 py-3 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 dark:hover:bg-red-900/60 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800/70 font-bold text-xs sm:text-sm rounded-xl transition">
+                    <button type="button" id="modal-undo-btn" onclick="openCancelFromModal()" class="cancel-undo-btn-outline hidden">
+                        Batalkan Check-In
+                    </button>
                         Batalkan Check-In
                     </button>
                     <button type="button" onclick="closeModal()" class="w-1/4 py-3 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition">
@@ -703,6 +1015,41 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    {{-- MODAL KONFIRMASI BATALKAN CHECK-IN --}}
+    <div id="cancelConfirmModal" class="cancel-confirm-overlay is-hidden">
+        <div class="cancel-confirm-card space-y-3.5">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-sm sm:text-base font-black text-heading">Konfirmasi Batalkan Check-In</h3>
+                <button type="button" onclick="closeCancelConfirmModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl leading-none">&times;</button>
+            </div>
+            <p id="cancel-confirm-desc" class="text-xs text-muted leading-relaxed"></p>
+            <div id="cancel-confirm-options" class="space-y-2 hidden">
+                <label class="cancel-radio-option">
+                    <input type="radio" name="cancel-mode-radio" value="with_companions" checked class="mt-0.5">
+                    <div>
+                        <div class="font-bold">Opsi A: Batalkan Semua (<span id="cancel-opt-a-label"></span>)</div>
+                        <div class="text-[11px] opacity-80">Tamu utama kembali Belum Hadir, seluruh baris pendamping dihapus, dan kuota kursi dipulihkan utuh.</div>
+                    </div>
+                </label>
+                <label class="cancel-radio-option">
+                    <input type="radio" name="cancel-mode-radio" value="single" class="mt-0.5">
+                    <div>
+                        <div class="font-bold">Opsi B: Batalkan Tamu Utama Saja</div>
+                        <div class="text-[11px] opacity-80">Baris pendamping tetap berstatus Hadir di mejanya.</div>
+                    </div>
+                </label>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button type="button" id="cancel-confirm-submit-btn" onclick="executeCancelCheckIn()" class="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl transition">
+                    Ya, Batalkan Check-In
+                </button>
+                <button type="button" onclick="closeCancelConfirmModal()" class="w-1/3 py-2.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition">
+                    Tutup
+                </button>
+            </div>
         </div>
     </div>
 
@@ -850,6 +1197,7 @@
                             <span class="text-[10px] text-slate-400 font-medium hidden sm:inline">
                                 ${item.scanned_time}
                             </span>
+                            ${item.guest_id ? `<button type="button" onclick="openCancelConfirmModal(${item.guest_id}, '${escapeHtml(item.guest_name).replace(/'/g, "\\'")}', ${!!item.is_companion}, ${item.companions_count || 0})" class="cancel-feed-btn" title="Batalkan Check-In">Batal</button>` : ''}
                         </div>
                     </div>
                 `).join('');
@@ -929,7 +1277,7 @@
                     playSuccessBeep();
                 }
 
-                openModal(res.guest, res.attendance, res.tables);
+                openModal(res.guest, res.attendance, res.tables, res.quota_summary || null, !!res.is_companion, res.companions || [], res.can_cancel_checkin !== false);
             })
             .catch(() => {
                 playErrorBeep();
@@ -947,14 +1295,40 @@
                 .replace(/'/g, '&#039;');
         }
 
+        let currentModalGuestContext = null;
+
         // 8. Buka Modal Konfirmasi Tamu
-        function openModal(guest, attendance, tables) {
+        function openModal(guest, attendance, tables, quotaSummary = null, isCompanion = false, companions = [], canCancelCheckIn = true) {
+            currentModalGuestContext = {
+                id: guest.id,
+                name: guest.name,
+                isCompanion: !!isCompanion,
+                companionsCount: (companions || []).length,
+            };
             document.getElementById('modal-guest-id').value = guest.id;
             document.getElementById('modal-name').value = guest.name || '';
             document.getElementById('modal-phone').value = guest.phone || '';
             document.getElementById('modal-gender').value = guest.gender || '';
             document.getElementById('modal-job-type').value = guest.job_type || '';
             document.getElementById('modal-tenant-name').innerText = `Tenant Pengundang: ${guest.tenant ? guest.tenant.name : 'Tanpa Pengundang'}`;
+
+            const companionInput = document.getElementById('modal-companion-name');
+            if (companionInput) companionInput.value = '';
+            const companionPhoneInput = document.getElementById('modal-companion-phone');
+            if (companionPhoneInput) companionPhoneInput.value = '';
+            const companionGenderSelect = document.getElementById('modal-companion-gender');
+            if (companionGenderSelect) companionGenderSelect.value = '';
+            const companionNoteInput = document.getElementById('modal-companion-note');
+            if (companionNoteInput) companionNoteInput.value = '';
+
+            const partialCompanionInput = document.getElementById('modal-partial-companion-name');
+            if (partialCompanionInput) partialCompanionInput.value = '';
+            const partialPhoneInput = document.getElementById('modal-partial-companion-phone');
+            if (partialPhoneInput) partialPhoneInput.value = '';
+            const partialGenderSelect = document.getElementById('modal-partial-companion-gender');
+            if (partialGenderSelect) partialGenderSelect.value = '';
+            const partialNoteInput = document.getElementById('modal-partial-companion-note');
+            if (partialNoteInput) partialNoteInput.value = '';
 
             const jobBanner = document.getElementById('modal-job-banner');
             if (guest.job_type && String(guest.job_type).trim() !== '') {
@@ -969,17 +1343,71 @@
             document.getElementById('modal-adult-count').value = attendance ? attendance.adult_count : (guest.adult_pax || 2);
             document.getElementById('modal-child-count').value = attendance ? attendance.child_count : (guest.child_pax || 0);
 
+            const plannedTotal = quotaSummary ? quotaSummary.planned_total : ((parseInt(guest.adult_pax || 0, 10)) + (parseInt(guest.child_pax || 0, 10)));
+            const attendedTotal = quotaSummary ? quotaSummary.attended_total : 0;
+            const remainingQuota = quotaSummary ? quotaSummary.remaining_quota : Math.max(0, plannedTotal - attendedTotal);
+
             // Tampilkan status jika sudah pernah check-in
             const alertBox = document.getElementById('modal-alert');
             const undoBtn = document.getElementById('modal-undo-btn');
+            const companionBox = document.getElementById('modal-companion-box');
+            const partialBox = document.getElementById('modal-partial-box');
+            const partialTitle = document.getElementById('modal-partial-title');
+            const quotaFullNote = document.getElementById('modal-quota-full-note');
+            const companionsListBox = document.getElementById('modal-companions-list');
+
+            companionBox.classList.add('hidden');
+            partialBox.classList.add('hidden');
+            quotaFullNote.classList.add('hidden');
+            if (companionsListBox) {
+                companionsListBox.innerHTML = '';
+                companionsListBox.classList.add('hidden');
+            }
+
             if (guest.is_attended) {
-                alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 block";
-                alertBox.innerText = "⚠️ Tamu ini SUDAH CHECK-IN sebelumnya. Anda dapat memperbarui data atau alokasi meja.";
-                if (undoBtn) undoBtn.classList.remove('hidden');
+                if (!isCompanion && remainingQuota > 0) {
+                    alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200 border border-blue-200 dark:border-blue-800/70 block";
+                    alertBox.innerText = `ℹ️ Tamu Utama Sudah Hadir (${attendedTotal} dari ${plannedTotal} Kuota) — Tersisa ${remainingQuota} Kuota Kursi.`;
+                    partialTitle.innerText = `Sisa Kuota Undangan: ${remainingQuota} Orang`;
+                    partialBox.classList.remove('hidden');
+                } else {
+                    alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 block";
+                    alertBox.innerText = "⚠️ Tamu ini SUDAH CHECK-IN sebelumnya. Anda dapat memperbarui data atau alokasi meja.";
+                    if (!isCompanion && plannedTotal > 0) {
+                        quotaFullNote.innerText = `⚠️ Kuota Undangan Penuh (${attendedTotal}/${plannedTotal} Kursi Terpakai).`;
+                        quotaFullNote.classList.remove('hidden');
+                    }
+                }
+                if (undoBtn) {
+                    undoBtn.classList.toggle('hidden', !canCancelCheckIn);
+                }
             } else {
                 alertBox.className = "mb-3 p-3 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 block";
                 alertBox.innerText = "🟢 Tamu belum check-in. Pastikan jumlah orang riil sudah benar.";
+                if (!isCompanion && plannedTotal >= 2) {
+                    companionBox.classList.remove('hidden');
+                }
                 if (undoBtn) undoBtn.classList.add('hidden');
+            }
+
+            if (!isCompanion && companions && companions.length > 0 && companionsListBox) {
+                let html = `<div class="text-xs font-extrabold">Pendamping Sudah Hadir (${companions.length})</div>`;
+                companions.forEach(c => {
+                    const cancelBtnHtml = canCancelCheckIn
+                        ? `<button type="button" onclick="openCancelConfirmModal(${c.id}, '${escapeHtml(c.name).replace(/'/g, "\\'")}', true, 0)" class="cancel-feed-btn">Batal</button>`
+                        : '';
+                    html += `
+                        <div class="companion-list-row">
+                            <div>
+                                <span class="font-bold">${escapeHtml(c.name)}</span>
+                                <span class="opacity-75">(${c.attended_adults} Dewasa &bull; ${escapeHtml(c.checked_in_at)})</span>
+                            </div>
+                            ${cancelBtnHtml}
+                        </div>
+                    `;
+                });
+                companionsListBox.innerHTML = html;
+                companionsListBox.classList.remove('hidden');
             }
 
             // Opsi Meja
@@ -1019,6 +1447,10 @@
                 adult_count: document.getElementById('modal-adult-count').value,
                 child_count: document.getElementById('modal-child-count').value,
                 table_id: document.getElementById('modal-table-id').value,
+                companion_name: (document.getElementById('modal-companion-name')?.value || '').trim() || null,
+                companion_phone: (document.getElementById('modal-companion-phone')?.value || '').trim() || null,
+                companion_gender: document.getElementById('modal-companion-gender')?.value || null,
+                companion_note: (document.getElementById('modal-companion-note')?.value || '').trim() || null,
             };
 
             fetch('/scan/submit', {
@@ -1040,29 +1472,131 @@
             .catch(() => alert('Gagal menyimpan kehadiran.'));
         }
 
-        // 9b. Batalkan Check-In (Undo Check-In)
-        function undoCheckIn() {
-            const guestId = document.getElementById('modal-guest-id').value;
-            if (!guestId) return;
-            if (!confirm('Yakin ingin membatalkan status check-in tamu ini?')) return;
+        function submitSplitAction(splitMode) {
+            const companionName = (document.getElementById('modal-partial-companion-name')?.value || '').trim();
+            if (splitMode === 'companion' && !companionName) {
+                alert('Silakan isi Nama Lengkap Pendamping terlebih dahulu.');
+                return;
+            }
 
-            fetch('/scan/undo', {
+            const payload = {
+                guest_id: document.getElementById('modal-guest-id').value,
+                name: document.getElementById('modal-name').value,
+                phone: document.getElementById('modal-phone').value,
+                gender: document.getElementById('modal-gender').value,
+                job_type: document.getElementById('modal-job-type').value,
+                adult_count: document.getElementById('modal-adult-count').value,
+                child_count: document.getElementById('modal-child-count').value,
+                table_id: document.getElementById('modal-table-id').value,
+                split_mode: splitMode,
+                companion_name: companionName || null,
+                companion_phone: (document.getElementById('modal-partial-companion-phone')?.value || '').trim() || null,
+                companion_gender: document.getElementById('modal-partial-companion-gender')?.value || null,
+                companion_note: (document.getElementById('modal-partial-companion-note')?.value || '').trim() || null,
+            };
+
+            fetch('/scan/submit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ guest_id: guestId })
+                body: JSON.stringify(payload)
             })
             .then(r => r.json())
             .then(res => {
                 if (!res.success) {
-                    alert(res.message || 'Gagal membatalkan check-in.');
+                    alert(res.message);
                     return;
                 }
+                showWalkInToast(res.message || 'Check-in pendamping berhasil!');
                 closeModal();
                 loadStats();
                 const searchResults = document.getElementById('search-results');
                 if (searchResults) searchResults.innerHTML = '';
             })
-            .catch(() => alert('Gagal menghubungi server untuk membatalkan check-in.'));
+            .catch(() => alert('Gagal memproses check-in susulan.'));
+        }
+
+        // 9b. Batalkan Check-In (Modal Konfirmasi & Auto-Restore Kuota)
+        let pendingCancelTarget = null;
+
+        function openCancelFromModal() {
+            if (!currentModalGuestContext) return;
+            openCancelConfirmModal(
+                currentModalGuestContext.id,
+                currentModalGuestContext.name,
+                currentModalGuestContext.isCompanion,
+                currentModalGuestContext.companionsCount
+            );
+        }
+
+        function openCancelConfirmModal(guestId, guestName, isCompanion = false, companionsCount = 0) {
+            pendingCancelTarget = { guestId, guestName, isCompanion, companionsCount };
+            const descEl = document.getElementById('cancel-confirm-desc');
+            const optionsBox = document.getElementById('cancel-confirm-options');
+            const optALabel = document.getElementById('cancel-opt-a-label');
+
+            if (isCompanion) {
+                descEl.innerText = `Batalkan check-in pendamping ${guestName}? Baris pendamping akan dihapus dan 1 kuota kursi dikembalikan ke Tamu Utama.`;
+                optionsBox.classList.add('hidden');
+            } else if (companionsCount > 0) {
+                descEl.innerText = `${guestName} memiliki ${companionsCount} tamu pendamping yang sudah hadir. Pilih cakupan pembatalan:`;
+                optALabel.innerText = `${guestName} + ${companionsCount} Pendamping`;
+                const defaultRadio = document.querySelector('input[name="cancel-mode-radio"][value="with_companions"]');
+                if (defaultRadio) defaultRadio.checked = true;
+                optionsBox.classList.remove('hidden');
+            } else {
+                descEl.innerText = `Batalkan status hadir untuk ${guestName}?`;
+                optionsBox.classList.add('hidden');
+            }
+
+            document.getElementById('cancelConfirmModal').classList.remove('is-hidden');
+        }
+
+        function closeCancelConfirmModal() {
+            document.getElementById('cancelConfirmModal').classList.add('is-hidden');
+            pendingCancelTarget = null;
+        }
+
+        function executeCancelCheckIn() {
+            if (!pendingCancelTarget) return;
+            let mode = 'single';
+            if (!pendingCancelTarget.isCompanion && pendingCancelTarget.companionsCount > 0) {
+                const selected = document.querySelector('input[name="cancel-mode-radio"]:checked');
+                mode = selected ? selected.value : 'with_companions';
+            }
+
+            const btn = document.getElementById('cancel-confirm-submit-btn');
+            if (btn) btn.disabled = true;
+
+            fetch('/scan/cancel-checkin', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({
+                    guest_id: pendingCancelTarget.guestId,
+                    mode: mode,
+                }),
+            })
+            .then(r => r.json().then(data => ({ status: r.status, data })))
+            .then(res => {
+                if (btn) btn.disabled = false;
+                if (!res.data.success) {
+                    alert(res.data.message || 'Gagal membatalkan check-in.');
+                    return;
+                }
+                closeCancelConfirmModal();
+                closeModal();
+                loadStats();
+                showWalkInToast(res.data.message || 'Check-in berhasil dibatalkan.');
+                const searchResults = document.getElementById('search-results');
+                if (searchResults) searchResults.innerHTML = '';
+            })
+            .catch(() => {
+                if (btn) btn.disabled = false;
+                alert('Gagal menghubungi server untuk membatalkan check-in.');
+            });
         }
 
         // 9c. Indikator Koneksi Online / Offline
@@ -1130,11 +1664,15 @@
                     const jobTitlePart = (g.job_type && String(g.job_type).trim() !== '')
                         ? ` | Pekerjaan: ${escapeHtml(g.job_type)}`
                         : '';
+                    const companionTag = g.parent_guest
+                        ? ` <span class="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 px-1.5 py-0.5 rounded font-semibold">Pendamping: ${escapeHtml(g.parent_guest.name)}</span>`
+                        : '';
+                    const qrLookup = g.qr_code || (g.parent_guest ? g.parent_guest.qr_code : '');
 
                     resultsDiv.innerHTML += `
-                        <div onclick="fetchGuestData('${g.qr_code}')" class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex justify-between items-center transition">
+                        <div onclick="fetchGuestData('${qrLookup}')" class="p-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-blue-50 dark:hover:bg-blue-950/40 cursor-pointer flex justify-between items-center transition">
                             <div>
-                                <p class="text-xs font-bold text-slate-800 dark:text-white">${escapeHtml(g.name)} ${status}</p>
+                                <p class="text-xs font-bold text-slate-800 dark:text-white">${escapeHtml(g.name)} ${status}${companionTag}</p>
                                 <p class="text-[11px] text-slate-400">Pengundang: ${escapeHtml(tenantLabel)} | HP: ${escapeHtml(g.phone || '-')}${jobTitlePart}</p>
                             </div>
                             <button type="button" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">Pilih</button>
@@ -1154,6 +1692,54 @@
             setTimeout(() => toast.classList.remove('is-visible'), 4000);
         }
 
+        let walkInParentGuestsCache = [];
+
+        function setWalkInMode(mode) {
+            document.getElementById('wi-mode').value = mode;
+            const tabNew = document.getElementById('wi-tab-new');
+            const tabCompanion = document.getElementById('wi-tab-companion');
+            const parentGroup = document.getElementById('wi-parent-guest-group');
+            const companionDetails = document.getElementById('wi-companion-details');
+            const tenantSelect = document.getElementById('wi-tenant-id');
+            const tableSelect = document.getElementById('wi-table-id');
+            const adultInput = document.getElementById('wi-adult-count');
+            const childInput = document.getElementById('wi-child-count');
+
+            if (mode === 'companion') {
+                tabNew.classList.remove('is-active');
+                tabCompanion.classList.add('is-active');
+                parentGroup.classList.remove('hidden');
+                if (companionDetails) companionDetails.classList.remove('hidden');
+                tenantSelect.disabled = true;
+                tableSelect.disabled = true;
+                adultInput.value = 1;
+                adultInput.readOnly = true;
+                childInput.value = 0;
+                childInput.readOnly = true;
+                handleParentGuestSelect();
+            } else {
+                tabCompanion.classList.remove('is-active');
+                tabNew.classList.add('is-active');
+                parentGroup.classList.add('hidden');
+                if (companionDetails) companionDetails.classList.add('hidden');
+                tenantSelect.disabled = false;
+                tableSelect.disabled = false;
+                adultInput.readOnly = false;
+                childInput.readOnly = false;
+            }
+        }
+
+        function handleParentGuestSelect() {
+            const parentId = document.getElementById('wi-parent-guest-id').value;
+            const parent = walkInParentGuestsCache.find(p => String(p.id) === String(parentId));
+            const tenantSelect = document.getElementById('wi-tenant-id');
+            const tableSelect = document.getElementById('wi-table-id');
+            if (!parent) return;
+
+            tenantSelect.value = parent.tenant_id ? String(parent.tenant_id) : '';
+            tableSelect.value = parent.table_id ? String(parent.table_id) : '';
+        }
+
         function openWalkInModal(prefillKeyword = '') {
             const eventSel = document.getElementById('event-selector');
             const eventId = getActiveEventId();
@@ -1171,6 +1757,8 @@
             alertBox.classList.add('hidden');
             alertBox.innerText = '';
 
+            setWalkInMode('new');
+
             // Pre-fill nama atau nomor HP jika berasal dari pencarian nihil
             const cleanDigits = prefillKeyword.replace(/[^0-9+]/g, '');
             const isPhoneSearch = prefillKeyword && cleanDigits.length >= 6 && cleanDigits.length >= prefillKeyword.length * 0.7;
@@ -1178,11 +1766,17 @@
             document.getElementById('wi-phone').value = isPhoneSearch ? prefillKeyword : '';
             document.getElementById('wi-adult-count').value = 1;
             document.getElementById('wi-child-count').value = 0;
+            const wiCompGender = document.getElementById('wi-companion-gender');
+            if (wiCompGender) wiCompGender.value = '';
+            const wiCompNote = document.getElementById('wi-companion-note');
+            if (wiCompNote) wiCompNote.value = '';
 
             const tenantSelect = document.getElementById('wi-tenant-id');
             const tableSelect = document.getElementById('wi-table-id');
+            const parentSelect = document.getElementById('wi-parent-guest-id');
             tenantSelect.innerHTML = '<option value="">Tanpa Pengundang (Walk-In Umum)</option>';
             tableSelect.innerHTML = '<option value="">Tanpa Meja</option>';
+            parentSelect.innerHTML = '<option value="">-- Pilih Tamu Utama --</option>';
 
             document.getElementById('walkInModal').classList.remove('is-hidden');
 
@@ -1202,6 +1796,11 @@
                     const fullTxt = tb.remaining <= 0 ? ' - PENUH' : ` - Sisa ${tb.remaining} Kursi`;
                     tableSelect.innerHTML += `<option value="${tb.id}">${tb.name}${zoneTxt}${fullTxt}</option>`;
                 });
+
+                walkInParentGuestsCache = res.parent_guests || [];
+                walkInParentGuestsCache.forEach(pg => {
+                    parentSelect.innerHTML += `<option value="${pg.id}">${escapeHtml(pg.name)} — ${escapeHtml(pg.table_name)} (Sisa: ${pg.remaining_quota} kursi)</option>`;
+                });
             })
             .catch(err => console.warn('Gagal memuat opsi walk-in:', err));
         }
@@ -1214,11 +1813,17 @@
             e.preventDefault();
             const alertBox = document.getElementById('wi-modal-alert');
             const submitBtn = document.getElementById('wi-submit-btn');
+            const walkInMode = document.getElementById('wi-mode').value || 'new';
 
             const payload = {
                 event_id: getActiveEventId(),
+                walkin_mode: walkInMode,
+                parent_guest_id: walkInMode === 'companion' ? (document.getElementById('wi-parent-guest-id').value || null) : null,
                 name: document.getElementById('wi-name').value.trim(),
                 phone: document.getElementById('wi-phone').value.trim() || null,
+                companion_phone: walkInMode === 'companion' ? (document.getElementById('wi-phone').value.trim() || null) : null,
+                companion_gender: walkInMode === 'companion' ? (document.getElementById('wi-companion-gender')?.value || null) : null,
+                companion_note: walkInMode === 'companion' ? ((document.getElementById('wi-companion-note')?.value || '').trim() || null) : null,
                 tenant_id: document.getElementById('wi-tenant-id').value || null,
                 adult_count: parseInt(document.getElementById('wi-adult-count').value || '1', 10),
                 child_count: parseInt(document.getElementById('wi-child-count').value || '0', 10),

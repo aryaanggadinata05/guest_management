@@ -1490,6 +1490,11 @@
                                                 <span class="tm-guest-name">{{ $tableGuest->name }}</span>
                                                 <span class="tm-guest-pax">{{ $tgPax }} pax</span>
                                             </div>
+                                            @if($tableGuest->isCompanion())
+                                                <div class="tm-guest-meta" style="font-style: italic;">
+                                                    <span>Pendamping: {{ $tableGuest->parentGuest?->name ?? '-' }}</span>
+                                                </div>
+                                            @endif
                                             <div class="tm-guest-meta">
                                                 <span>{{ $tableGuest->tenant?->name ?? 'Tanpa Pengundang' }}</span>
                                                 <span>&bull;</span>

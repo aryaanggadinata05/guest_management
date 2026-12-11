@@ -54,8 +54,9 @@
           <li><strong>Mode Ganda</strong>: Kamera HP/Webcam (HTML5-QRCode) dan Barcode Scanner Fisik / Pencarian Manual.</li>
           <li><strong>Pencarian Multi-Kriteria</strong>: Cari tamu berdasarkan <strong>Nama</strong>, <strong>No. HP</strong>, <strong>QR Code</strong>, <strong>Pekerjaan/Instansi</strong> (<code>job_type</code>), maupun <strong>Nama Tenant Pengundang</strong>.</li>
           <li><strong>Eksposur Pekerjaan / Instansi</strong>: Ditampilkan pada hasil pencarian, banner khusus di modal <em>Konfirmasi Data Tamu</em> (jika terisi), dan feed 5 tamu terakhir check-in.</li>
-          <li><strong>Batalkan Check-In (Undo)</strong>: Petugas dapat membatalkan status check-in tamu langsung dari modal konfirmasi jika terjadi salah pilih.</li>
-          <li><strong>Walk-In On-the-Spot (<code>+ Tamu Walk-In</code>)</strong>: Pendaftaran tamu dadakan lengkap dengan validasi kuota tenant &amp; sisa kursi meja.</li>
+          <li><strong>Manajemen Tamu Pendamping (Single Parent QR &amp; Split Quota)</strong>: Pencatatan tamu pendamping (<code>parent_guest_id</code>) tanpa menerbitkan QR baru dan tanpa melebihi kuota meja, lengkap dengan input opsional <strong>No. HP</strong>, <strong>Jenis Kelamin</strong> (<code>L</code>/<code>P</code>), dan <strong>Catatan Keterangan</strong>.</li>
+          <li><strong>Batalkan Check-In &amp; Auto-Restore Kuota</strong>: Petugas/Admin dapat membatalkan status check-in (baik baris pendamping, induk beserta seluruh pendamping, maupun induk saja) dari modal konfirmasi maupun feed 5 tamu terakhir dengan pemulihan kuota otomatis.</li>
+          <li><strong>Walk-In On-the-Spot (<code>+ Tamu Walk-In</code>)</strong>: Mendukung pendaftaran <em>Tamu Walk-In Baru</em> maupun <em>Pendamping Tamu Terdaftar</em> lengkap dengan validasi kuota &amp; sisa kursi meja.</li>
           <li><strong>Indikator Koneksi &amp; Ballroom Mode</strong>: Badge status <em>Online / Offline</em> real-time di header, switch tema Gelap/Terang, dan preferensi mode/event tersimpan per petugas.</li>
         </ul>
       </td>
@@ -66,8 +67,17 @@
         <ul>
           <li><strong>Import Multi-Sheet (<code>.xlsx</code>)</strong>: Khusus Admin untuk mengisi sheet <code>Tenants</code>, <code>Tables</code>, dan <code>Guests</code> sekaligus dalam satu transaksi atomik (<em>auto-rollback</em> jika ada kesalahan input), lengkap dengan tombol <strong>Download Template Excel</strong> berdropdown.</li>
           <li><strong>Import Tamu Standar (CSV)</strong>: Mendukung import massal per tenant dengan pengecekan kuota acara otomatis.</li>
-          <li><strong>Aksi Tabel Ringkas</strong>: Tombol ikon berwarna berdasarkan fungsi (<code>Edit</code> kuning, <code>Preview QR</code> biru, <code>Download QR</code> hijau), dropdown <strong>Kirim</strong> (<code>Kirim WA</code> &amp; <code>Kirim Gateway</code>), serta pagination ringkas (<code>10</code>, <code>25</code>, <code>50</code>).</li>
-          <li><strong>Filter Cepat</strong>: Filter berdasarkan Status Acara, Tenant, <strong>Status Undangan WA</strong> (<em>Sudah Terkirim</em> / <em>Belum Terkirim</em>), dan <strong>Alokasi Meja</strong> (<em>Sudah Dapat Meja</em> / <em>Belum Dapat Meja</em>).</li>
+          <li><strong>Aksi Tabel Ringkas</strong>: Tombol ikon berwarna berdasarkan fungsi (<code>Edit</code> kuning, <code>Preview QR</code> biru, <code>Download QR</code> hijau, <code>Batalkan Check-In</code> merah khusus Admin/Petugas), dropdown <strong>Kirim</strong> (<code>Kirim WA</code> &amp; <code>Kirim Gateway</code>), pagination ringkas (<code>10</code>, <code>25</code>, <code>50</code>), serta tombol <strong>Lihat Laporan Web</strong>.</li>
+          <li><strong>Filter Cepat</strong>: Filter berdasarkan Status Acara, Tenant, <strong>Status Undangan WA</strong>, <strong>Alokasi Meja</strong>, dan <strong>Jenis Tamu</strong> (<em>Tamu Utama</em> / <em>Tamu Pendamping</em>).</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>📊 Laporan Kehadiran Web View (<code>/laporan-kehadiran</code>)</strong></td>
+      <td>
+        <ul>
+          <li><strong>Filter Interaktif &amp; KPI Real-Time</strong>: Filter berdasarkan Acara, Pengundang, Meja, Status Kehadiran, Jenis Tamu, dan Pencarian Cepat disertai 4 kartu ringkasan KPI.</li>
+          <li><strong>Tabel Web View, Print &amp; Export Excel</strong>: Mendukung mode Gelap/Terang, cetak langsung (<code>@media print</code>), serta <strong>Export Excel (<code>.xlsx</code>)</strong> yang meneruskan filter aktif beserta kolom <em>Jenis Tamu</em> dan <em>Keterangan Pendamping</em>.</li>
         </ul>
       </td>
     </tr>
@@ -213,7 +223,7 @@ php artisan queue:work</code></pre>
 
 <h2>🧪 Pengujian &amp; Standar Kode</h2>
 
-<p>Jalankan seluruh suite pengujian otomatis (73 feature/unit tests):</p>
+<p>Jalankan seluruh suite pengujian otomatis (85 feature/unit tests):</p>
 
 <pre><code>php artisan test --compact</code></pre>
 

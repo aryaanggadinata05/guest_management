@@ -37,6 +37,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/scan/verify', [ScanController::class, 'verify'])->name('scan.verify');
         Route::post('/scan/submit', [ScanController::class, 'submit'])->name('scan.submit');
         Route::post('/scan/undo', [ScanController::class, 'undoCheckIn'])->name('scan.undo');
+        Route::post('/scan/cancel-checkin', [ScanController::class, 'cancelCheckIn'])->name('scan.cancel-checkin');
         Route::post('/scan/search', [ScanController::class, 'search'])->name('scan.search');
         Route::post('/scan/preferences', [ScanController::class, 'updatePreferences'])->name('scan.preferences');
         Route::post('/scan/change-password', [ScanController::class, 'changePassword'])->name('scan.change-password');

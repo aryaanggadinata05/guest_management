@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\GuestResource\Pages;
 
+use App\Filament\Pages\AttendanceReport;
 use App\Filament\Resources\GuestResource;
 use App\Models\Event;
 use App\Models\Guest;
@@ -21,6 +22,12 @@ class ListGuests extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('view_attendance_report')
+                ->label('Lihat Laporan Web')
+                ->icon('heroicon-o-document-chart-bar')
+                ->color('info')
+                ->url(fn (): string => AttendanceReport::getUrl()),
+
             Action::make('export_report')
                 ->label('Cetak Laporan Lengkap')
                 ->icon('heroicon-o-presentation-chart-line')
@@ -41,16 +48,20 @@ class ListGuests extends ListRecords
                     $event = Event::find($data['event_id']);
 
                     // 1. Ambil Data
-                    $guests = Guest::with(['tenant', 'attendance', 'table'])
+                    $guests = Guest::with(['tenant', 'attendance', 'table', 'parentGuest'])
                         ->where('event_id', $event->id)
                         ->get();
 
                     $jsonData = $guests->map(function ($g) {
+                        $displayName = $g->isCompanion()
+                            ? "{$g->name} (Pendamping: ".($g->parentGuest?->name ?? '-').')'
+                            : $g->name;
+
                         return [
                             'Guest ID' => 'G-'.str_pad($g->id, 3, '0', STR_PAD_LEFT),
-                            'Name' => $g->name,
+                            'Name' => $displayName,
                             'Phone' => $g->phone ?? '-',
-                            'Gender' => $g->gender ?? '-',
+                            'Gender' => $g->getGenderLabel(),
                             'Job Type' => $g->job_type ?? '-',
                             'Tenant' => $g->tenant ? $g->tenant->name : 'Tanpa Pengundang',
                             'Status' => $g->is_attended ? 'Attended' : 'No Show',
@@ -60,6 +71,8 @@ class ListGuests extends ListRecords
                             'RSVP Child' => $g->child_pax ?? 0,
                             'Actual Adult' => $g->attendance ? $g->attendance->adult_count : 0,
                             'Actual Child' => $g->attendance ? $g->attendance->child_count : 0,
+                            'Jenis Tamu' => $g->isCompanion() ? 'Tamu Pendamping' : 'Tamu Utama',
+                            'Keterangan Pendamping' => $g->getReportDescription(),
                         ];
                     });
 
